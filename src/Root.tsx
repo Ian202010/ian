@@ -1,4 +1,5 @@
-import { Composition, Folder } from "remotion";
+import { Composition, Folder, Still } from "remotion";
+import { Avatar } from "./Avatar/Avatar";
 import { HelloWorld } from "./HelloWorld";
 import { Logo } from "./HelloWorld/Logo";
 import { Title } from "./HelloWorld/Title";
@@ -57,6 +58,11 @@ export const RemotionRoot: React.FC = () => {
         width={1080}
         height={1920}
       />
+      <Folder name="ProfilePictures">
+        <Still id="AvatarCrowned" component={Avatar} width={1080} height={1080} defaultProps={{ variant: "crowned" as const }} />
+        <Still id="AvatarNumber" component={Avatar} width={1080} height={1080} defaultProps={{ variant: "number" as const }} />
+        <Still id="AvatarSummit" component={Avatar} width={1080} height={1080} defaultProps={{ variant: "summit" as const }} />
+      </Folder>
       <Folder name="Elements">
         <Composition
           id="Logo"
