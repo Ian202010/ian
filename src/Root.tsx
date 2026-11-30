@@ -3,12 +3,22 @@ import { HelloWorld } from "./HelloWorld";
 import { Logo } from "./HelloWorld/Logo";
 import { Title } from "./HelloWorld/Title";
 import { TopTikTok } from "./TopTikTok/TopTikTok";
+import { ONE_PERCENT_SECONDS, OnePercent } from "./OnePercent/OnePercent";
 
 // Each <Composition> is an entry in the sidebar!
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id="OnePercent"
+        component={OnePercent}
+        durationInFrames={Math.round(ONE_PERCENT_SECONDS * 30)}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{ handle: "@yourhandle" }}
+      />
       <Composition
         id="TopTikTok"
         component={TopTikTok}

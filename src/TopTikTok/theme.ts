@@ -1,9 +1,11 @@
-import { loadFont } from "@remotion/google-fonts/Poppins";
+import { loadFont } from "@remotion/fonts";
+import { staticFile } from "remotion";
 
-export const { fontFamily } = loadFont("normal", {
-  weights: ["500", "800"],
-  subsets: ["latin"],
-});
+// Fonts are bundled in public/fonts so renders work without network access.
+export const fontFamily = "Poppins";
+for (const weight of ["500", "800"]) {
+  loadFont({ family: fontFamily, url: staticFile(`fonts/poppins-latin-${weight}-normal.woff2`), weight });
+}
 
 export const colors = {
   bg: "#0b0b12",
