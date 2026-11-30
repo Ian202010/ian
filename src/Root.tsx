@@ -8,12 +8,82 @@ import { ONE_PERCENT_SECONDS, OnePercent } from "./OnePercent/OnePercent";
 import { LAW1_SECONDS, Law1 } from "./Law1/Law1";
 import { LAW2_SECONDS, Law2 } from "./Law2/Law2";
 import { LAW3_SECONDS, Law3 } from "./Law3/Law3";
+import { LAW4_SECONDS, Law4 } from "./Laws/Law4";
+import { LAW5_SECONDS, Law5 } from "./Laws/Law5";
+import { LAW6_SECONDS, Law6 } from "./Laws/Law6";
+import { LAW7_SECONDS, Law7 } from "./Laws/Law7";
+import { LAW8_SECONDS, Law8 } from "./Laws/Law8";
+import { LAW9_SECONDS, Law9 } from "./Laws/Law9";
+import { LAW10_SECONDS, Law10 } from "./Laws/Law10";
 
 // Each <Composition> is an entry in the sidebar!
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id="Law4SayLessThanNecessary"
+        component={Law4}
+        durationInFrames={Math.round(LAW4_SECONDS * 30)}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{ handle: "@powerdecoded4" }}
+      />
+      <Composition
+        id="Law5GuardYourReputation"
+        component={Law5}
+        durationInFrames={Math.round(LAW5_SECONDS * 30)}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{ handle: "@powerdecoded4" }}
+      />
+      <Composition
+        id="Law6CourtAttention"
+        component={Law6}
+        durationInFrames={Math.round(LAW6_SECONDS * 30)}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{ handle: "@powerdecoded4" }}
+      />
+      <Composition
+        id="Law7TakeTheCredit"
+        component={Law7}
+        durationInFrames={Math.round(LAW7_SECONDS * 30)}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{ handle: "@powerdecoded4" }}
+      />
+      <Composition
+        id="Law8MakeThemComeToYou"
+        component={Law8}
+        durationInFrames={Math.round(LAW8_SECONDS * 30)}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{ handle: "@powerdecoded4" }}
+      />
+      <Composition
+        id="Law9WinThroughActions"
+        component={Law9}
+        durationInFrames={Math.round(LAW9_SECONDS * 30)}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{ handle: "@powerdecoded4" }}
+      />
+      <Composition
+        id="Law10Infection"
+        component={Law10}
+        durationInFrames={Math.round(LAW10_SECONDS * 30)}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{ handle: "@powerdecoded4" }}
+      />
       <Composition
         id="Law3ConcealYourIntentions"
         component={Law3}

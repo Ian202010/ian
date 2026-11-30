@@ -27,7 +27,7 @@ import {
 type SP = { start: number; end: number };
 
 /** Waving flag; (x, y) is the base of the pole. */
-const Flag: React.FC<{ x: number; y: number; t: number; opacity?: number; tilt?: number; h?: number }> = ({ x, y, t, opacity = 1, tilt = 0, h = 170 }) => {
+export const Flag: React.FC<{ x: number; y: number; t: number; opacity?: number; tilt?: number; h?: number }> = ({ x, y, t, opacity = 1, tilt = 0, h = 170 }) => {
   const w1 = Math.sin(t * 5) * 8;
   const w2 = Math.sin(t * 5 + 1.5) * 8;
   return (
@@ -39,7 +39,7 @@ const Flag: React.FC<{ x: number; y: number; t: number; opacity?: number; tilt?:
 };
 
 /** Speech/thought bubble with content; (x, y) = bubble center. */
-const Bubble: React.FC<{ x: number; y: number; s: number; w?: number; h?: number; tail?: "left" | "down"; children: React.ReactNode }> = ({ x, y, s, w = 150, h = 90, tail = "down", children }) => (
+export const Bubble: React.FC<{ x: number; y: number; s: number; w?: number; h?: number; tail?: "left" | "down"; children: React.ReactNode }> = ({ x, y, s, w = 150, h = 90, tail = "down", children }) => (
   <g transform={`translate(${x} ${y}) scale(${s})`} opacity={Math.min(1, s * 1.5)}>
     <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={h / 2} fill="black" stroke="white" strokeWidth={4} />
     {tail === "down" ? <path d={`M -14 ${h / 2 - 2} L 0 ${h / 2 + 22} L 14 ${h / 2 - 2}`} fill="black" stroke="white" strokeWidth={4} strokeLinejoin="round" /> : null}
@@ -47,7 +47,7 @@ const Bubble: React.FC<{ x: number; y: number; s: number; w?: number; h?: number
   </g>
 );
 
-const BubbleText: React.FC<{ size?: number; children: React.ReactNode }> = ({ size = 34, children }) => (
+export const BubbleText: React.FC<{ size?: number; children: React.ReactNode }> = ({ size = 34, children }) => (
   <text x={0} y={size * 0.36} textAnchor="middle" fill="white" fontSize={size} fontWeight={900} letterSpacing="0.08em" style={{ filter: "drop-shadow(0 0 6px rgba(255,255,255,0.6))" }}>
     {children}
   </text>
