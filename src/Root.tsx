@@ -21,7 +21,7 @@ export const RemotionRoot: React.FC = () => {
         fps={30}
         width={1920}
         height={1080}
-        defaultProps={{ handle: "@yourhandle" }}
+        defaultProps={{ handle: "@powerdecoded4" }}
       />
       <Composition
         id="Law2UseYourEnemies"
@@ -30,7 +30,7 @@ export const RemotionRoot: React.FC = () => {
         fps={30}
         width={1920}
         height={1080}
-        defaultProps={{ handle: "@yourhandle" }}
+        defaultProps={{ handle: "@powerdecoded4" }}
       />
       <Composition
         id="Law1NeverOutshineTheMaster"
@@ -39,7 +39,7 @@ export const RemotionRoot: React.FC = () => {
         fps={30}
         width={1920}
         height={1080}
-        defaultProps={{ handle: "@yourhandle" }}
+        defaultProps={{ handle: "@powerdecoded4" }}
       />
       <Composition
         id="OnePercent"
@@ -48,7 +48,7 @@ export const RemotionRoot: React.FC = () => {
         fps={30}
         width={1920}
         height={1080}
-        defaultProps={{ handle: "@yourhandle" }}
+        defaultProps={{ handle: "@powerdecoded4" }}
       />
       <Composition
         id="TopTikTok"
