@@ -6,12 +6,22 @@ import { TopTikTok } from "./TopTikTok/TopTikTok";
 import { ONE_PERCENT_SECONDS, OnePercent } from "./OnePercent/OnePercent";
 import { LAW1_SECONDS, Law1 } from "./Law1/Law1";
 import { LAW2_SECONDS, Law2 } from "./Law2/Law2";
+import { LAW3_SECONDS, Law3 } from "./Law3/Law3";
 
 // Each <Composition> is an entry in the sidebar!
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id="Law3ConcealYourIntentions"
+        component={Law3}
+        durationInFrames={Math.round(LAW3_SECONDS * 30)}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{ handle: "@yourhandle" }}
+      />
       <Composition
         id="Law2UseYourEnemies"
         component={Law2}

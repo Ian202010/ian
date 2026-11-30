@@ -182,7 +182,7 @@ export const At: React.FC<{ x: number; y: number; gap?: number; children: React.
   </div>
 );
 
-export type Hat = "none" | "crown" | "tophat";
+export type Hat = "none" | "crown" | "tophat" | "helmet";
 
 /** Animated person. (x, y) = feet. `walk` > 0 adds a step bob; `tilt` rotates around the feet. */
 export const Person: React.FC<{
@@ -205,6 +205,13 @@ export const Person: React.FC<{
         <circle cx={0} cy={-62} r={14} fill={fill} />
         <path d="M -18 0 L -18 -26 Q -18 -44 0 -44 Q 18 -44 18 -26 L 18 0 Z" fill={fill} />
         {hat === "crown" ? <CrownShape y={-hatLift} fill={fill} /> : null}
+        {hat === "helmet" ? (
+          <g transform={`translate(0 ${-hatLift})`}>
+            <path d="M -17 -66 Q -17 -84 0 -84 Q 17 -84 17 -66 Z" fill={fill} />
+            <path d="M -4 -84 L 0 -100 L 4 -84 Z" fill={fill} />
+            <rect x={-20} y={-67} width={40} height={4} rx={2} fill={fill} />
+          </g>
+        ) : null}
         {hat === "tophat" ? (
           <g transform={`translate(0 ${-hatLift})`}>
             <rect x={-20} y={-80} width={40} height={5} rx={2} fill={fill} />
