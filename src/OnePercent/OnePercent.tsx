@@ -14,6 +14,8 @@ import {
 
 /** Scene boundaries in seconds, aligned to pauses in public/voiceover.mp3. */
 const CUTS = [0, 7.5, 10.45, 19.85, 27.15, 32.95, 34.55, 39.35, 44.1, 49.4, 53];
+/** Impact moments (seconds) that get a low boom. */
+const BOOMS = [6.6, 7.8, 15.5, 33.3, 37.55, 47.55];
 export const ONE_PERCENT_SECONDS = CUTS[CUTS.length - 1];
 
 export const OnePercent: React.FC<{ handle: string }> = ({ handle }) => {
@@ -61,8 +63,13 @@ export const OnePercent: React.FC<{ handle: string }> = ({ handle }) => {
         <Audio src={staticFile("ambient.mp3")} volume={0.32} />
       </Sequence>
       {CUTS.slice(1, -1).map((c) => (
-        <Sequence key={c} name={`Whoosh ${c}s`} from={Math.max(0, f(c) - 8)} durationInFrames={20}>
-          <Audio src={staticFile("whoosh.wav")} volume={0.25} />
+        <Sequence key={`w${c}`} name={`Whoosh ${c}s`} from={Math.max(0, f(c) - 8)} durationInFrames={20}>
+          <Audio src={staticFile("whoosh.wav")} volume={0.3} />
+        </Sequence>
+      ))}
+      {BOOMS.map((b) => (
+        <Sequence key={`b${b}`} name={`Boom ${b}s`} from={f(b)} durationInFrames={f(1.6)}>
+          <Audio src={staticFile("boom.mp3")} volume={0.55} />
         </Sequence>
       ))}
     </>

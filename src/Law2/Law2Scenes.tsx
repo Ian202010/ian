@@ -1,22 +1,8 @@
 import React from "react";
 import { interpolate } from "remotion";
-import { At, CrownShape, draw, ease, H, Label, lin, Person, Pill, pop, Scene, Shock, Sweep, useSpring, useT, W, Words } from "./kit2";
+import { At, CrownShape, draw, ease, Ground, H, Label, lin, Person, Pill, pop, Rays, Scene, Shock, Sweep, useSpring, useT, W, Words } from "./kit2";
 
 type SP = { start: number; end: number };
-
-const Ground: React.FC<{ y: number; x1?: number; x2?: number; p?: number }> = ({ y, x1 = 260, x2 = 1660, p = 1 }) => (
-  <line x1={x1} y1={y} x2={x2} y2={y} stroke="white" strokeWidth={4} {...draw(p)} />
-);
-
-const Rays: React.FC<{ x: number; y: number; p: number; t: number; r?: number }> = ({ x, y, p, t, r = 70 }) => (
-  <g transform={`translate(${x} ${y}) rotate(${t * 12})`} opacity={p}>
-    {Array.from({ length: 14 }).map((_, i) => {
-      const a = (i / 14) * Math.PI * 2;
-      const k = 1 + 0.08 * Math.sin(t * 5 + i);
-      return <line key={i} x1={Math.cos(a) * r * 0.8} y1={Math.sin(a) * r * 0.8} x2={Math.cos(a) * r * (1.1 + 0.4 * p) * k} y2={Math.sin(a) * r * (1.1 + 0.4 * p) * k} stroke="white" strokeWidth={3} strokeLinecap="round" />;
-    })}
-  </g>
-);
 
 /* ───────────────── 1. Title ───────────────── */
 export const L2Title: React.FC<SP> = ({ start, end }) => {

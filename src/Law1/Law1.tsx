@@ -3,6 +3,8 @@ import { ArrestScene, GalileoScene, Law1Outro, LessonScene, MistakeScene, PartyS
 
 /** Scene boundaries in seconds, aligned to pauses in public/law1-voiceover.mp3. */
 const CUTS = [0, 6.0, 15.7, 27.6, 35.7, 39.55, 49.4, 55.55, 60.5];
+/** Impact moments (seconds) that get a low boom. */
+const BOOMS = [2.4, 14.95, 32.05, 37.2, 56.25];
 export const LAW1_SECONDS = CUTS[CUTS.length - 1];
 
 export const Law1: React.FC<{ handle: string }> = ({ handle }) => {
@@ -44,8 +46,13 @@ export const Law1: React.FC<{ handle: string }> = ({ handle }) => {
         <Audio src={staticFile("ambient.mp3")} volume={0.32} />
       </Sequence>
       {CUTS.slice(1, -1).map((c) => (
-        <Sequence key={c} name={`Whoosh ${c}s`} from={Math.max(0, f(c) - 8)} durationInFrames={20}>
-          <Audio src={staticFile("whoosh.wav")} volume={0.25} />
+        <Sequence key={`w${c}`} name={`Whoosh ${c}s`} from={Math.max(0, f(c) - 8)} durationInFrames={20}>
+          <Audio src={staticFile("whoosh.wav")} volume={0.3} />
+        </Sequence>
+      ))}
+      {BOOMS.map((b) => (
+        <Sequence key={`b${b}`} name={`Boom ${b}s`} from={f(b)} durationInFrames={f(1.6)}>
+          <Audio src={staticFile("boom.mp3")} volume={0.55} />
         </Sequence>
       ))}
     </>

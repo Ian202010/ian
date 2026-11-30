@@ -249,3 +249,102 @@ export const Sweep: React.FC<{ t: number; at: number; width?: number; height?: n
     </div>
   );
 };
+
+export const Ground: React.FC<{ y: number; x1?: number; x2?: number; p?: number }> = ({ y, x1 = 260, x2 = 1660, p = 1 }) => (
+  <line x1={x1} y1={y} x2={x2} y2={y} stroke="white" strokeWidth={4} {...draw(p)} />
+);
+
+/** Slowly rotating, breathing rays around a point. */
+export const Rays: React.FC<{ x: number; y: number; p: number; t: number; r?: number }> = ({ x, y, p, t, r = 70 }) => (
+  <g transform={`translate(${x} ${y}) rotate(${t * 12})`} opacity={p}>
+    {Array.from({ length: 14 }).map((_, i) => {
+      const a = (i / 14) * Math.PI * 2;
+      const k = 1 + 0.08 * Math.sin(t * 5 + i);
+      return (
+        <line
+          key={i}
+          x1={Math.cos(a) * r * 0.8}
+          y1={Math.sin(a) * r * 0.8}
+          x2={Math.cos(a) * r * (1.1 + 0.4 * p) * k}
+          y2={Math.sin(a) * r * (1.1 + 0.4 * p) * k}
+          stroke="white"
+          strokeWidth={3}
+          strokeLinecap="round"
+        />
+      );
+    })}
+  </g>
+);
+
+/** Firework: a rising trail, then sparks that expand, fall and fade. */
+export const Burst: React.FC<{ x: number; y: number; t: number; at: number; fromY?: number }> = ({ x, y, t, at, fromY = 820 }) => {
+  const rise = lin(t, at - 0.45, at);
+  const p = lin(t, at, at + 1.3);
+  if (rise <= 0 || p >= 1) return null;
+  if (p <= 0) {
+    const cy = fromY + (y - fromY) * (1 - Math.pow(1 - rise, 2));
+    return <line x1={x} y1={cy} x2={x} y2={cy + 50} stroke="white" strokeWidth={3} strokeLinecap="round" opacity={0.8} />;
+  }
+  const n = 18;
+  return (
+    <g transform={`translate(${x} ${y})`} opacity={1 - p * p} style={{ filter: "drop-shadow(0 0 8px white)" }}>
+      {Array.from({ length: n }).map((_, i) => {
+        const a = (i / n) * Math.PI * 2;
+        const r = 120 * (1 - Math.pow(1 - p, 3));
+        const gy = p * p * 60;
+        return <line key={i} x1={Math.cos(a) * r * 0.7} y1={Math.sin(a) * r * 0.7 + gy} x2={Math.cos(a) * r} y2={Math.sin(a) * r + gy} stroke="white" strokeWidth={3} strokeLinecap="round" />;
+      })}
+    </g>
+  );
+};
+
+/** End card shared by the series: kicker, big title, follow line and a typed handle. */
+export const SeriesOutro: React.FC<{
+  start: number;
+  end: number;
+  handle: string;
+  kicker?: string;
+  title?: string;
+  titleAt: number;
+  followAt: number;
+}> = ({ start, end, handle, kicker, title, titleAt, followAt }) => {
+  const t = useT(start);
+  const s = useSpring();
+  const big = s(t, titleAt, 9, 0.9, 160);
+  const chars = Math.round(lin(t, followAt + 0.15, followAt + 1.05, 0, handle.length));
+  return (
+    <Scene start={start} end={end} push={0.04}>
+      {title ? (
+        <svg width={W} height={H} style={{ position: "absolute" }}>
+          <Shock x={W / 2} y={420} t={t} at={titleAt + 0.05} r={280} />
+        </svg>
+      ) : null}
+      <At x={W / 2} y={H / 2 - 30} gap={14}>
+        {kicker ? (
+          <Label s={s(t, titleAt - 0.3)} size={30}>
+            {kicker}
+          </Label>
+        ) : null}
+        {title ? (
+          <div style={{ fontSize: 190, fontWeight: 900, letterSpacing: "0.06em", lineHeight: 1, textShadow: "0 0 30px rgba(255,255,255,0.7), 0 0 90px rgba(255,255,255,0.3)", transform: `scale(${big})`, opacity: Math.min(1, big * 2) }}>
+            {title}
+          </div>
+        ) : null}
+        <Words t={t} at={followAt} text="FOLLOW FOR MORE" size={title ? 60 : 120} stagger={0.08} style={{ marginTop: title ? 26 : 0 }} />
+        <div style={{ ...pop(s(t, followAt + 0.1)), marginTop: 8, display: "flex", alignItems: "center", gap: 20, border: "3px solid white", borderRadius: 999, padding: "14px 36px", minWidth: 480, boxShadow: "0 0 30px rgba(255,255,255,0.3)" }}>
+          <svg width={30} height={30} viewBox="0 0 24 24">
+            <circle cx={10} cy={10} r={7} stroke="white" strokeWidth={2.5} fill="none" />
+            <line x1={15} y1={15} x2={21} y2={21} stroke="white" strokeWidth={2.5} strokeLinecap="round" />
+          </svg>
+          <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: "0.06em" }}>
+            {handle.slice(0, chars)}
+            <span style={{ opacity: Math.floor(t * 2) % 2 === 0 ? 1 : 0 }}>|</span>
+          </div>
+        </div>
+      </At>
+    </Scene>
+  );
+};
+
+/** Short decaying screen shake (px) around time `at`. */
+export const shakeAt = (t: number, at: number, amp = 10, d = 0.45) => (t > at && t < at + d ? Math.sin(t * 90) * amp * (1 - (t - at) / d) : 0);
