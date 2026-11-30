@@ -1,0 +1,53 @@
+import { Audio, Sequence, staticFile, useVideoConfig } from "remotion";
+import { ArrestScene, GalileoScene, Law1Outro, LessonScene, MistakeScene, PartyScene, RiseFallScene, TitleScene } from "./Law1Scenes";
+
+/** Scene boundaries in seconds, aligned to pauses in public/law1-voiceover.mp3. */
+const CUTS = [0, 6.0, 15.7, 27.6, 35.7, 39.55, 49.4, 55.55, 60.5];
+export const LAW1_SECONDS = CUTS[CUTS.length - 1];
+
+export const Law1: React.FC<{ handle: string }> = ({ handle }) => {
+  const { fps } = useVideoConfig();
+  const f = (s: number) => Math.round(s * fps);
+  const span = (i: number) => ({ from: f(CUTS[i]), durationInFrames: f(CUTS[i + 1]) - f(CUTS[i]) });
+  const se = (i: number) => ({ start: CUTS[i], end: CUTS[i + 1] });
+  return (
+    <>
+      <Sequence name="1 Title" {...span(0)}>
+        <TitleScene {...se(0)} />
+      </Sequence>
+      <Sequence name="2 Rise or fall" {...span(1)}>
+        <RiseFallScene {...se(1)} />
+      </Sequence>
+      <Sequence name="3 Fouquet's party" {...span(2)}>
+        <PartyScene {...se(2)} />
+      </Sequence>
+      <Sequence name="4 Arrest" {...span(3)}>
+        <ArrestScene {...se(3)} />
+      </Sequence>
+      <Sequence name="5 His mistake" {...span(4)}>
+        <MistakeScene {...se(4)} />
+      </Sequence>
+      <Sequence name="6 Galileo" {...span(5)}>
+        <GalileoScene {...se(5)} />
+      </Sequence>
+      <Sequence name="7 Lesson" {...span(6)}>
+        <LessonScene {...se(6)} />
+      </Sequence>
+      <Sequence name="8 Outro" {...span(7)}>
+        <Law1Outro {...se(7)} handle={handle} />
+      </Sequence>
+
+      <Sequence name="Voiceover" from={f(0.2)}>
+        <Audio src={staticFile("law1-voiceover.mp3")} />
+      </Sequence>
+      <Sequence name="Ambient bed">
+        <Audio src={staticFile("ambient.mp3")} volume={0.32} />
+      </Sequence>
+      {CUTS.slice(1, -1).map((c) => (
+        <Sequence key={c} name={`Whoosh ${c}s`} from={Math.max(0, f(c) - 8)} durationInFrames={20}>
+          <Audio src={staticFile("whoosh.wav")} volume={0.25} />
+        </Sequence>
+      ))}
+    </>
+  );
+};
