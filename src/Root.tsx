@@ -15,12 +15,22 @@ import { LAW7_SECONDS, Law7 } from "./Laws/Law7";
 import { LAW8_SECONDS, Law8 } from "./Laws/Law8";
 import { LAW9_SECONDS, Law9 } from "./Laws/Law9";
 import { LAW10_SECONDS, Law10 } from "./Laws/Law10";
+import { LAW11_SECONDS, Law11 } from "./Laws/Law11";
 
 // Each <Composition> is an entry in the sidebar!
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id="Law11BeIndispensable"
+        component={Law11}
+        durationInFrames={Math.round(LAW11_SECONDS * 30)}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{ handle: "@powerdecoded4" }}
+      />
       <Composition
         id="Law4SayLessThanNecessary"
         component={Law4}
