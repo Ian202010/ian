@@ -1,4 +1,5 @@
 import { Audio, Sequence, staticFile, useVideoConfig } from "remotion";
+import { SCENE_OVERLAP } from "../Law2/kit2";
 import {
   ChoiceScene,
   ClimbScene,
@@ -13,7 +14,7 @@ import {
 } from "./Scenes";
 
 /** Scene boundaries in seconds, aligned to pauses in public/voiceover.mp3. */
-const CUTS = [0, 7.5, 10.45, 19.85, 27.15, 32.95, 34.55, 39.35, 44.1, 49.4, 53];
+const CUTS = [0, 7.65, 10.55, 19.85, 27.45, 33.05, 34.7, 39.5, 44.05, 49.5, 53];
 /** Impact moments (seconds) that get a low boom. */
 const BOOMS = [6.6, 7.8, 15.5, 33.3, 37.55, 47.55];
 export const ONE_PERCENT_SECONDS = CUTS[CUTS.length - 1];
@@ -21,8 +22,10 @@ export const ONE_PERCENT_SECONDS = CUTS[CUTS.length - 1];
 export const OnePercent: React.FC<{ handle: string }> = ({ handle }) => {
   const { fps } = useVideoConfig();
   const f = (s: number) => Math.round(s * fps);
-  const span = (i: number) => ({ from: f(CUTS[i]), durationInFrames: f(CUTS[i + 1]) - f(CUTS[i]) });
-  const se = (i: number) => ({ start: CUTS[i], end: CUTS[i + 1] });
+  // Each scene (after the first) starts SCENE_OVERLAP early to crossfade over the previous one.
+  const st = (i: number) => (i > 0 ? CUTS[i] - SCENE_OVERLAP : CUTS[i]);
+  const span = (i: number) => ({ from: f(st(i)), durationInFrames: f(CUTS[i + 1]) - f(st(i)) });
+  const se = (i: number) => ({ start: st(i), end: CUTS[i + 1] });
   return (
     <>
       <Sequence name="1 Two choices" {...span(0)}>

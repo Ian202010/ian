@@ -48,6 +48,9 @@ export const useTrNode = () => {
   return (n: React.ReactNode) => (typeof n === "string" ? tr(n) : n);
 };
 
+/** Seconds each scene starts before its cut (0 = clean cuts). */
+export const SCENE_OVERLAP = 0;
+
 /** Absolute English-clock time for the current frame of a scene starting at `start`. */
 export const useT = (start: number) => {
   const frame = useCurrentFrame();
@@ -119,19 +122,16 @@ export const Scene: React.FC<{
   children: React.ReactNode;
 }> = ({ start, end, push = 0.06, focus = [W / 2, H / 2], children }) => {
   const t = useT(start);
-  const inP = ease(t, start, 0.55);
-  const outP = lin(t, end - 0.35, end);
+  // Clean cuts: the outgoing scene stays fully visible up to its cut and the incoming
+  // scene's background is lit from its first frame, so the screen never dips to black.
+  // Only the content gets a short zoom-blur entrance.
+  const inP = ease(t, start, 0.35);
   const cam = 1 + push * lin(t, start, end);
-  const scale = cam * (1.1 - 0.1 * inP) * (1 + 0.08 * outP);
-  const blur = (1 - inP) * 14 + outP * 12;
+  const scale = cam * (1.06 - 0.06 * inP);
+  const blur = (1 - inP) * 8;
   return (
     <AbsoluteFill style={{ background: "#000", fontFamily, color: "white", overflow: "hidden" }}>
-      <AbsoluteFill
-        style={{
-          background: "radial-gradient(circle at 50% 42%, #1d1d1d 0%, #090909 50%, #000 100%)",
-          opacity: inP * (1 - outP),
-        }}
-      >
+      <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 42%, #1d1d1d 0%, #090909 50%, #000 100%)" }}>
         <Particles t={t} />
       </AbsoluteFill>
       <AbsoluteFill
@@ -139,7 +139,7 @@ export const Scene: React.FC<{
           transformOrigin: `${focus[0]}px ${focus[1]}px`,
           transform: `scale(${scale})`,
           filter: `blur(${blur}px)`,
-          opacity: inP * (1 - outP),
+          opacity: 0.25 + 0.75 * inP,
         }}
       >
         {children}

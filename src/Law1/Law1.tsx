@@ -1,5 +1,5 @@
 import { Audio, Sequence, staticFile, useVideoConfig } from "remotion";
-import { useWarp } from "../Law2/kit2";
+import { SCENE_OVERLAP, useWarp } from "../Law2/kit2";
 import { ArrestScene, GalileoScene, Law1Outro, LessonScene, MistakeScene, PartyScene, RiseFallScene, TitleScene } from "./Law1Scenes";
 
 /** Scene boundaries in seconds, aligned to pauses in public/law1-voiceover.mp3. */
@@ -12,8 +12,10 @@ export const Law1: React.FC<{ handle: string; voiceover?: string }> = ({ handle,
   const { fps } = useVideoConfig();
   const w = useWarp();
   const f = (s: number) => Math.round(w.toLocal(s) * fps);
-  const span = (i: number) => ({ from: f(CUTS[i]), durationInFrames: f(CUTS[i + 1]) - f(CUTS[i]) });
-  const se = (i: number) => ({ start: CUTS[i], end: CUTS[i + 1] });
+  // Each scene (after the first) starts SCENE_OVERLAP early to crossfade over the previous one.
+  const st = (i: number) => (i > 0 ? CUTS[i] - SCENE_OVERLAP : CUTS[i]);
+  const span = (i: number) => ({ from: f(st(i)), durationInFrames: f(CUTS[i + 1]) - f(st(i)) });
+  const se = (i: number) => ({ start: st(i), end: CUTS[i + 1] });
   return (
     <>
       <Sequence name="1 Title" {...span(0)}>

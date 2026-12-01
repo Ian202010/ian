@@ -1,6 +1,6 @@
 import React from "react";
 import { Audio, Sequence, staticFile, useVideoConfig } from "remotion";
-import { At, H, Label, Pill, Scene, Shock, Sweep, useSpring, useT, useWarp, W, Words } from "../Law2/kit2";
+import { At, H, Label, Pill, Scene, SCENE_OVERLAP, Shock, Sweep, useSpring, useT, useWarp, W, Words } from "../Law2/kit2";
 
 export type SP = { start: number; end: number };
 
@@ -83,11 +83,13 @@ export const LawShell: React.FC<{
   const { fps } = useVideoConfig();
   const w = useWarp();
   const f = (x: number) => Math.round(w.toLocal(x) * fps);
+  // Each scene (after the first) starts SCENE_OVERLAP early to crossfade over the previous one.
+  const st = (i: number) => (i > 0 ? cuts[i] - SCENE_OVERLAP : cuts[i]);
   return (
     <>
       {scenes.map((sc, i) => (
-        <Sequence key={sc.name} name={`${i + 1} ${sc.name}`} from={f(cuts[i])} durationInFrames={f(cuts[i + 1]) - f(cuts[i])}>
-          {sc.render({ start: cuts[i], end: cuts[i + 1] })}
+        <Sequence key={sc.name} name={`${i + 1} ${sc.name}`} from={f(st(i))} durationInFrames={f(cuts[i + 1]) - f(st(i))}>
+          {sc.render({ start: st(i), end: cuts[i + 1] })}
         </Sequence>
       ))}
       <Sequence name="Voiceover" from={f(0.2)}>
