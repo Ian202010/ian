@@ -1,4 +1,5 @@
 import { Audio, Sequence, staticFile, useVideoConfig } from "remotion";
+import { useWarp } from "../Law2/kit2";
 import { L3Hawk, L3Lesson, L3Outro, L3Rise, L3Rule, L3Title, L3Twist, L3War } from "./Law3Scenes";
 
 /** Scene boundaries in seconds, aligned to pauses in public/law3-voiceover.mp3. */
@@ -7,9 +8,10 @@ const CUTS = [0, 5.95, 12.8, 21.2, 28.65, 35.35, 41.65, 49.3, 54.6];
 const BOOMS = [2.35, 8.2, 22.65, 34.7, 39.2, 50.05];
 export const LAW3_SECONDS = CUTS[CUTS.length - 1];
 
-export const Law3: React.FC<{ handle: string }> = ({ handle }) => {
+export const Law3: React.FC<{ handle: string; voiceover?: string }> = ({ handle, voiceover = "law3-voiceover.mp3" }) => {
   const { fps } = useVideoConfig();
-  const f = (s: number) => Math.round(s * fps);
+  const w = useWarp();
+  const f = (s: number) => Math.round(w.toLocal(s) * fps);
   const span = (i: number) => ({ from: f(CUTS[i]), durationInFrames: f(CUTS[i + 1]) - f(CUTS[i]) });
   const se = (i: number) => ({ start: CUTS[i], end: CUTS[i + 1] });
   return (
@@ -40,7 +42,7 @@ export const Law3: React.FC<{ handle: string }> = ({ handle }) => {
       </Sequence>
 
       <Sequence name="Voiceover" from={f(0.2)}>
-        <Audio src={staticFile("law3-voiceover.mp3")} />
+        <Audio src={staticFile(voiceover)} />
       </Sequence>
       <Sequence name="Ambient bed">
         <Audio src={staticFile("ambient.mp3")} volume={0.32} />

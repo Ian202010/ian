@@ -16,12 +16,92 @@ import { LAW8_SECONDS, Law8 } from "./Laws/Law8";
 import { LAW9_SECONDS, Law9 } from "./Laws/Law9";
 import { LAW10_SECONDS, Law10 } from "./Laws/Law10";
 import { LAW11_SECONDS, Law11 } from "./Laws/Law11";
+import { LAW12_SECONDS, Law12 } from "./Laws/Law12";
+import { LAW13_SECONDS, Law13 } from "./Laws/Law13";
+import { LAW14_SECONDS, Law14 } from "./Laws/Law14";
+import { LAW15_SECONDS, Law15 } from "./Laws/Law15";
+import { LAW16_SECONDS, Law16 } from "./Laws/Law16";
+import { Law1ES, LAW1_ES_SECONDS, Law3ES, LAW3_ES_SECONDS, Law5ES, LAW5_ES_SECONDS } from "./Spanish/Spanish";
 
 // Each <Composition> is an entry in the sidebar!
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id="Law16UseAbsence"
+        component={Law16}
+        durationInFrames={Math.round(LAW16_SECONDS * 30)}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{ handle: "@powerdecoded4" }}
+      />
+      <Composition
+        id="Law15CrushYourEnemy"
+        component={Law15}
+        durationInFrames={Math.round(LAW15_SECONDS * 30)}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{ handle: "@powerdecoded4" }}
+      />
+      <Composition
+        id="Law14PoseAsAFriend"
+        component={Law14}
+        durationInFrames={Math.round(LAW14_SECONDS * 30)}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{ handle: "@powerdecoded4" }}
+      />
+      <Composition
+        id="Law13AppealToSelfInterest"
+        component={Law13}
+        durationInFrames={Math.round(LAW13_SECONDS * 30)}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{ handle: "@powerdecoded4" }}
+      />
+      <Composition
+        id="Law12SelectiveHonesty"
+        component={Law12}
+        durationInFrames={Math.round(LAW12_SECONDS * 30)}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{ handle: "@powerdecoded4" }}
+      />
+      <Folder name="Espanol">
+        <Composition
+        id="Ley1NuncaEclipsesAlMaestro"
+        component={Law1ES}
+        durationInFrames={Math.round(LAW1_ES_SECONDS * 30)}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{ handle: "@powerdecoded4" }}
+      />
+        <Composition
+        id="Ley3OcultaTusIntenciones"
+        component={Law3ES}
+        durationInFrames={Math.round(LAW3_ES_SECONDS * 30)}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{ handle: "@powerdecoded4" }}
+      />
+        <Composition
+        id="Ley5ProtegeTuReputacion"
+        component={Law5ES}
+        durationInFrames={Math.round(LAW5_ES_SECONDS * 30)}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{ handle: "@powerdecoded4" }}
+      />
+      </Folder>
       <Composition
         id="Law11BeIndispensable"
         component={Law11}

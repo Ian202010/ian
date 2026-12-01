@@ -1,14 +1,59 @@
-import React from "react";
+import React, { createContext, useContext } from "react";
 import { AbsoluteFill, interpolate, random, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { fontFamily, glow, H, W } from "../OnePercent/kit";
 
 export { fontFamily, glow, H, W };
 
 /** Absolute voiceover time for the current frame of a scene starting at `start`. */
+/**
+ * Time warp: scenes are authored on the English voiceover clock. A localized
+ * version maps that clock onto its own voiceover with piecewise-linear anchors
+ * so the same animations land on the translated phrases.
+ */
+export type Warp = { toLocal: (en: number) => number; toEn: (local: number) => number };
+const identity: Warp = { toLocal: (x) => x, toEn: (x) => x };
+const WarpCtx = createContext<Warp>(identity);
+export const WarpProvider = WarpCtx.Provider;
+export const useWarp = () => useContext(WarpCtx);
+
+const piecewise = (xs: number[], ys: number[]) => (x: number) => {
+  if (x <= xs[0]) return ys[0] + (x - xs[0]);
+  for (let i = 1; i < xs.length; i++) {
+    if (x <= xs[i]) return ys[i - 1] + ((x - xs[i - 1]) / (xs[i] - xs[i - 1])) * (ys[i] - ys[i - 1]);
+  }
+  return ys[ys.length - 1] + (x - xs[xs.length - 1]);
+};
+
+/** Build a warp from [englishTime, localTime] anchor pairs (both increasing). */
+export const makeWarp = (pairs: [number, number][]): Warp => {
+  const en = pairs.map((p) => p[0]);
+  const lo = pairs.map((p) => p[1]);
+  return { toLocal: piecewise(en, lo), toEn: piecewise(lo, en) };
+};
+
+/** On-screen text translation: English string → localized string. */
+const LangCtx = createContext<Record<string, string>>({});
+export const LangProvider = LangCtx.Provider;
+export const useTr = () => {
+  const dict = useContext(LangCtx);
+  return (s: string) => dict[s] ?? s;
+};
+/** Font scale so a longer translation occupies the same width as the original. */
+export const fitScale = (raw: string, out: string, min = 0.6) =>
+  out.length > raw.length ? Math.max(min, raw.length / out.length) : 1;
+
+/** Translate a React child when it is a plain string. */
+export const useTrNode = () => {
+  const tr = useTr();
+  return (n: React.ReactNode) => (typeof n === "string" ? tr(n) : n);
+};
+
+/** Absolute English-clock time for the current frame of a scene starting at `start`. */
 export const useT = (start: number) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  return start + frame / fps;
+  const w = useWarp();
+  return w.toEn(w.toLocal(start) + frame / fps);
 };
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
@@ -114,8 +159,10 @@ export const Words: React.FC<{
   stagger?: number;
   dim?: number;
   style?: React.CSSProperties;
-}> = ({ t, at, text, size = 120, stagger = 0.09, dim = 1, style }) => {
+}> = ({ t, at, text: rawText, size: sizeIn = 120, stagger = 0.09, dim = 1, style }) => {
   const s = useSpring();
+  const text = useTr()(rawText);
+  const size = sizeIn * fitScale(rawText, text);
   return (
     <div style={{ display: "flex", gap: size * 0.32, justifyContent: "center", flexWrap: "nowrap", ...style }}>
       {text.split(" ").map((w, i) => {
@@ -143,7 +190,12 @@ export const Words: React.FC<{
   );
 };
 
-export const Pill: React.FC<{ s: number; children: React.ReactNode; style?: React.CSSProperties }> = ({ s, children, style }) => (
+export const Pill: React.FC<{ s: number; children: React.ReactNode; style?: React.CSSProperties }> = ({ s, children, style }) => {
+  const trn = useTrNode();
+  const out = trn(children);
+  const k = typeof children === "string" && typeof out === "string" ? fitScale(children, out, 0.7) : 1;
+  const base = typeof style?.fontSize === "number" ? style.fontSize : 28;
+  return (
   <div
     style={{
       ...pop(s),
@@ -151,17 +203,18 @@ export const Pill: React.FC<{ s: number; children: React.ReactNode; style?: Reac
       color: "black",
       borderRadius: 999,
       padding: "12px 30px",
-      fontSize: 28,
       fontWeight: 900,
       letterSpacing: "0.14em",
       boxShadow: "0 0 30px rgba(255,255,255,0.35)",
       whiteSpace: "nowrap",
       ...style,
+      fontSize: base * k,
     }}
   >
-    {children}
+    {out}
   </div>
-);
+  );
+};
 
 export const Label: React.FC<{ s: number; children: React.ReactNode; size?: number; dim?: number; style?: React.CSSProperties }> = ({
   s,
@@ -169,11 +222,16 @@ export const Label: React.FC<{ s: number; children: React.ReactNode; size?: numb
   size = 26,
   dim = 1,
   style,
-}) => (
-  <div style={{ ...pop(s, 16), fontSize: size, fontWeight: 800, letterSpacing: "0.26em", textShadow: glow, whiteSpace: "nowrap", ...style, opacity: Math.min(1, s * 1.4) * dim }}>
-    {children}
-  </div>
-);
+}) => {
+  const trn = useTrNode();
+  const out = trn(children);
+  const k = typeof children === "string" && typeof out === "string" ? fitScale(children, out, 0.7) : 1;
+  return (
+    <div style={{ ...pop(s, 16), fontSize: size * k, fontWeight: 800, letterSpacing: "0.26em", textShadow: glow, whiteSpace: "nowrap", ...style, opacity: Math.min(1, s * 1.4) * dim }}>
+      {out}
+    </div>
+  );
+};
 
 /** Centered absolutely positioned stack. */
 export const At: React.FC<{ x: number; y: number; gap?: number; children: React.ReactNode }> = ({ x, y, gap = 18, children }) => (
@@ -182,7 +240,7 @@ export const At: React.FC<{ x: number; y: number; gap?: number; children: React.
   </div>
 );
 
-export type Hat = "none" | "crown" | "tophat" | "helmet";
+export type Hat = "none" | "crown" | "tophat" | "helmet" | "bicorne";
 
 /** Animated person. (x, y) = feet. `walk` > 0 adds a step bob; `tilt` rotates around the feet. */
 export const Person: React.FC<{
@@ -205,6 +263,9 @@ export const Person: React.FC<{
         <circle cx={0} cy={-62} r={14} fill={fill} />
         <path d="M -18 0 L -18 -26 Q -18 -44 0 -44 Q 18 -44 18 -26 L 18 0 Z" fill={fill} />
         {hat === "crown" ? <CrownShape y={-hatLift} fill={fill} /> : null}
+        {hat === "bicorne" ? (
+          <path transform={`translate(0 ${-hatLift})`} d="M -30 -70 Q 0 -104 30 -70 Q 0 -80 -30 -70 Z" fill={fill} />
+        ) : null}
         {hat === "helmet" ? (
           <g transform={`translate(0 ${-hatLift})`}>
             <path d="M -17 -66 Q -17 -84 0 -84 Q 17 -84 17 -66 Z" fill={fill} />
@@ -317,6 +378,9 @@ export const SeriesOutro: React.FC<{
 }> = ({ start, end, handle, kicker, title, titleAt, followAt }) => {
   const t = useT(start);
   const s = useSpring();
+  const tr = useTr();
+  // "LAW 12" → localized prefix + number.
+  const trTitle = (x: string) => x.replace(/^LAW /, `${tr("LAW")} `);
   const big = s(t, titleAt, 9, 0.9, 160);
   const chars = Math.round(lin(t, followAt + 0.15, followAt + 1.05, 0, handle.length));
   return (
@@ -334,7 +398,7 @@ export const SeriesOutro: React.FC<{
         ) : null}
         {title ? (
           <div style={{ fontSize: 190, fontWeight: 900, letterSpacing: "0.06em", lineHeight: 1, textShadow: "0 0 30px rgba(255,255,255,0.7), 0 0 90px rgba(255,255,255,0.3)", transform: `scale(${big})`, opacity: Math.min(1, big * 2) }}>
-            {title}
+            {trTitle(title)}
           </div>
         ) : null}
         <Words t={t} at={followAt} text="FOLLOW FOR MORE" size={title ? 60 : 120} stagger={0.08} style={{ marginTop: title ? 26 : 0 }} />

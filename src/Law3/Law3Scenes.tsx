@@ -20,6 +20,9 @@ import {
   Sweep,
   useSpring,
   useT,
+  useTr,
+  useTrNode,
+  fitScale,
   W,
   Words,
 } from "../Law2/kit2";
@@ -47,11 +50,16 @@ export const Bubble: React.FC<{ x: number; y: number; s: number; w?: number; h?:
   </g>
 );
 
-export const BubbleText: React.FC<{ size?: number; children: React.ReactNode }> = ({ size = 34, children }) => (
-  <text x={0} y={size * 0.36} textAnchor="middle" fill="white" fontSize={size} fontWeight={900} letterSpacing="0.08em" style={{ filter: "drop-shadow(0 0 6px rgba(255,255,255,0.6))" }}>
-    {children}
-  </text>
-);
+export const BubbleText: React.FC<{ size?: number; children: React.ReactNode }> = ({ size: sizeIn = 34, children }) => {
+  const trn = useTrNode();
+  const out = trn(children);
+  const size = typeof children === "string" && typeof out === "string" ? sizeIn * fitScale(children, out, 0.55) : sizeIn;
+  return (
+    <text x={0} y={size * 0.36} textAnchor="middle" fill="white" fontSize={size} fontWeight={900} letterSpacing="0.08em" style={{ filter: "drop-shadow(0 0 6px rgba(255,255,255,0.6))" }}>
+      {out}
+    </text>
+  );
+};
 
 /* 1 — Title */
 export const L3Title: React.FC<SP> = ({ start, end }) => {
@@ -377,6 +385,7 @@ const Eye: React.FC<{ x: number; y: number; look: number; blink: number }> = ({ 
 /* 7 — Lesson: use a decoy */
 export const L3Lesson: React.FC<SP> = ({ start, end }) => {
   const t = useT(start);
+  const tr = useTr();
   const s = useSpring();
   const g = 860;
   const look = -ease(t, 45.6, 0.5);
@@ -402,8 +411,8 @@ export const L3Lesson: React.FC<SP> = ({ start, end }) => {
         <path d={`M 860 450 L 360 ${g} L 640 ${g} Z`} fill="url(#l3beam)" opacity={beam} />
         <g transform={`translate(500 ${g}) scale(${decoyS})`} opacity={Math.min(1, decoyS * 1.5)}>
           <rect x={-90} y={-150} width={180} height={150} rx={10} fill="none" stroke="white" strokeWidth={5} />
-          <text x={0} y={-62} textAnchor="middle" fill="white" fontSize={34} fontWeight={900} letterSpacing="0.1em">
-            DECOY
+          <text x={0} y={-62} textAnchor="middle" fill="white" fontSize={34 * fitScale("DECOY", tr("DECOY"), 0.55)} fontWeight={900} letterSpacing="0.1em">
+            {tr("DECOY")}
           </text>
         </g>
         <Person t={t} x={you} y={g - 2} scale={1.2} walk={sneak > 0 && sneak < 1 ? 0.6 : 0} opacity={ease(t, 42.8)} />

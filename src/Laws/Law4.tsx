@@ -163,11 +163,11 @@ const Louis: React.FC<SP> = ({ start, end }) => {
 
 const CUTS = [0, 6.6, 13.1, 29.1, 37.0, 41.0, 46.9, 51.9];
 
-export const Law4: React.FC<{ handle: string }> = ({ handle }) => (
+export const Law4: React.FC<{ handle: string; voiceover?: string }> = ({ handle, voiceover = "law4-voiceover.mp3" }) => (
   <LawShell
     cuts={CUTS}
     booms={[2.3, 27.1, 35.75, 41.4, 47.35]}
-    voiceover="law4-voiceover.mp3"
+    voiceover={voiceover}
     scenes={[
       {
         name: "Title",

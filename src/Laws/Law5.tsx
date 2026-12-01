@@ -174,11 +174,11 @@ const Retreat: React.FC<SP> = ({ start, end }) => {
 
 const CUTS = [0, 7.0, 14.0, 30.7, 37.8, 41.1, 46.0, 51.0];
 
-export const Law5: React.FC<{ handle: string }> = ({ handle }) => (
+export const Law5: React.FC<{ handle: string; voiceover?: string }> = ({ handle, voiceover = "law5-voiceover.mp3" }) => (
   <LawShell
     cuts={CUTS}
     booms={[2.55, 21.85, 25.95, 34.8, 38.25, 46.45]}
-    voiceover="law5-voiceover.mp3"
+    voiceover={voiceover}
     scenes={[
       {
         name: "Title",

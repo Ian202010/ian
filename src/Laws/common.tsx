@@ -1,6 +1,6 @@
 import React from "react";
 import { Audio, Sequence, staticFile, useVideoConfig } from "remotion";
-import { At, H, Label, Pill, Scene, Shock, Sweep, useSpring, useT, W, Words } from "../Law2/kit2";
+import { At, H, Label, Pill, Scene, Shock, Sweep, useSpring, useT, useWarp, W, Words } from "../Law2/kit2";
 
 export type SP = { start: number; end: number };
 
@@ -81,7 +81,8 @@ export const LawShell: React.FC<{
   scenes: { name: string; render: (p: SP) => React.ReactNode }[];
 }> = ({ cuts, booms, voiceover, scenes }) => {
   const { fps } = useVideoConfig();
-  const f = (x: number) => Math.round(x * fps);
+  const w = useWarp();
+  const f = (x: number) => Math.round(w.toLocal(x) * fps);
   return (
     <>
       {scenes.map((sc, i) => (
