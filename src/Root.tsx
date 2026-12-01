@@ -21,6 +21,8 @@ import { LAW13_SECONDS, Law13 } from "./Laws/Law13";
 import { LAW14_SECONDS, Law14 } from "./Laws/Law14";
 import { LAW15_SECONDS, Law15 } from "./Laws/Law15";
 import { LAW16_SECONDS, Law16 } from "./Laws/Law16";
+import { LAW17_SECONDS, Law17 } from "./Laws/Law17";
+import { FEAR_SECONDS, FearVideo } from "./Laws/FearVideo";
 import { Law1ES, LAW1_ES_SECONDS, Law3ES, LAW3_ES_SECONDS, Law5ES, LAW5_ES_SECONDS } from "./Spanish/Spanish";
 
 // Each <Composition> is an entry in the sidebar!
@@ -28,6 +30,24 @@ import { Law1ES, LAW1_ES_SECONDS, Law3ES, LAW3_ES_SECONDS, Law5ES, LAW5_ES_SECON
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id="FearIsJustAFeeling"
+        component={FearVideo}
+        durationInFrames={Math.round(FEAR_SECONDS * 30)}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{ handle: "@powerdecoded4" }}
+      />
+      <Composition
+        id="Law17Unpredictability"
+        component={Law17}
+        durationInFrames={Math.round(LAW17_SECONDS * 30)}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{ handle: "@powerdecoded4" }}
+      />
       <Composition
         id="Law16UseAbsence"
         component={Law16}
