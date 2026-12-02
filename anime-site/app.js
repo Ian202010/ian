@@ -22,6 +22,8 @@ const els = {
   tabs: $("tabs"), grid: $("grid"), status: $("status"), more: $("more"),
   wlCount: $("wl-count"), dialog: $("detail"), dBody: $("d-body"),
   form: $("search-form"), input: $("search-input"),
+  wlBadge: $("wl-badge"), slides: $("spot-slides"), dots: $("spot-dots"),
+  spotControls: $("spot-controls"), trend: $("trend-row"), menu: $("menu"),
 };
 
 const state = { view: "season", page: 1, query: "", loading: false, cache: new Map() };
@@ -56,7 +58,10 @@ function loadWL() {
 let watchlist = loadWL();
 function saveWL() {
   try { localStorage.setItem(WL_KEY, JSON.stringify(watchlist)); } catch {}
-  els.wlCount.textContent = Object.keys(watchlist).length;
+  const n = Object.keys(watchlist).length;
+  els.wlCount.textContent = n;
+  els.wlBadge.textContent = n;
+  els.wlBadge.hidden = n === 0;
 }
 function slim(a) {
   return { mal_id: a.mal_id, title: displayTitle(a), image: poster(a), score: a.score,
@@ -210,7 +215,7 @@ els.form.addEventListener("submit", (e) => {
   if (!q) return;
   state.query = q;
   setView("search");
-  els.grid.scrollIntoView({ behavior: "smooth", block: "start" });
+  $("browse").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
 });
 els.grid.addEventListener("click", (e) => {
   const save = e.target.closest(".save");
@@ -224,7 +229,8 @@ els.grid.addEventListener("click", (e) => {
 });
 
 /* ---------- Detail dialog ---------- */
-async function openDetail(id) {
+async function openDetail(id, autoplay = false) {
+  state.autoplay = autoplay;
   const quick = state.cache.get(`anime:${id}`) || watchlist[id];
   if (quick) renderDetail(quick, true);
   else els.dBody.innerHTML = `<div class="d-wrap"><p>Loading…</p></div>`;
@@ -259,15 +265,22 @@ function renderDetail(a, partial) {
         <ul class="facts">${facts}</ul>
         <p class="synopsis">${esc(a.synopsis || (partial ? "Loading synopsis…" : "No synopsis yet."))}</p>
         <div class="d-actions">
-          <button class="${saved ? "" : "primary"}" id="d-save">${saved ? "Remove from watchlist" : "Add to watchlist"}</button>
+          <button class="btn ${saved ? "btn-ghost" : "btn-red"}" id="d-save">${saved ? "Remove from watchlist" : "Add to watchlist"}</button>
           ${saved ? `<label class="visually-hidden" for="d-list">Watch status</label>
             <select id="d-list">${["plan", "watching", "done"].map((l) => `<option value="${l}" ${saved.list === l ? "selected" : ""}>${listLabel(l)}</option>`).join("")}</select>` : ""}
-          ${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">Open on MyAnimeList</a>` : ""}
+          ${a.url ? `<a class="btn btn-ghost" href="${esc(a.url)}" target="_blank" rel="noopener">MyAnimeList</a>` : ""}
         </div>
-        ${yt ? `<iframe class="trailer" src="https://www.youtube-nocookie.com/embed/${esc(yt)}" title="Trailer for ${esc(displayTitle(a))}" allow="encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>` : ""}
+        <div class="where">
+          <h3>Where to watch</h3>
+          ${a.streaming?.length
+            ? `<ul>${a.streaming.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a></li>`).join("")}</ul>`
+            : `<p>${partial ? "Checking streaming services…" : "No official streaming links listed yet."}</p>`}
+        </div>
+        ${yt ? `<iframe class="trailer" src="https://www.youtube-nocookie.com/embed/${esc(yt)}${state.autoplay ? "?autoplay=1" : ""}" allow="autoplay; encrypted-media; picture-in-picture" title="Trailer for ${esc(displayTitle(a))}" allowfullscreen loading="lazy"></iframe>` : ""}
       </div>
     </div>`;
   if (!partial) state.cache.set(`anime:${a.mal_id}`, a);
+  if (state.autoplay && !partial) els.dBody.querySelector(".trailer")?.scrollIntoView({ block: "center" });
   $("d-save").addEventListener("click", () => { toggleSave(a); renderDetail(a, partial); });
   $("d-list")?.addEventListener("change", (e) => {
     watchlist[a.mal_id].list = e.target.value;
@@ -279,7 +292,126 @@ $("d-close").addEventListener("click", () => els.dialog.close());
 els.dialog.addEventListener("click", (e) => { if (e.target === els.dialog) els.dialog.close(); });
 els.dialog.addEventListener("close", () => { els.dBody.innerHTML = ""; }); // stops trailer playback
 
+/* ---------- Spotlight carousel ---------- */
+const PLAY = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z" fill="currentColor"/></svg>`;
+const spot = { items: [], i: 0, timer: null };
+async function loadSpotlight() {
+  try {
+    const json = await api(`${API}/seasons/now?sfw=true&limit=25`);
+    spot.items = uniq(json.data).filter((a) => poster(a))
+      .sort((a, b) => (b.members || 0) - (a.members || 0)).slice(0, 8);
+    if (!spot.items.length) throw new Error("empty");
+    spot.items.forEach((a) => state.cache.set(`anime:${a.mal_id}`, a));
+    els.slides.innerHTML = spot.items.map((a, i) => `
+      <article class="spot-slide${i === 0 ? " is-active" : ""}" aria-roledescription="slide" aria-label="${i + 1} of ${spot.items.length}">
+        <img class="spot-bg" src="${esc(poster(a))}" alt="" ${i ? 'loading="lazy"' : ""}>
+        <img class="spot-poster" src="${esc(poster(a))}" alt="" ${i ? 'loading="lazy"' : ""}>
+        <div class="spot-text">
+          <p class="spot-rank">#${i + 1} Spotlight</p>
+          <h2 class="spot-title">${esc(displayTitle(a))}</h2>
+          <p class="spot-meta">${a.score ? `<b>★ ${a.score.toFixed(2)}</b>` : ""}${esc([a.type, a.episodes ? `${a.episodes} eps` : "Airing", (a.genres || []).slice(0, 2).map((g) => g.name).join(", ")].filter(Boolean).join(" | "))}</p>
+          <p class="spot-syn">${esc(a.synopsis || "")}</p>
+          <div class="spot-actions">
+            ${a.trailer?.youtube_id ? `<button class="btn btn-red" data-trailer="${a.mal_id}">${PLAY} Watch trailer</button>` : ""}
+            <button class="btn btn-ghost" data-detail="${a.mal_id}">Detail ›</button>
+          </div>
+        </div>
+      </article>`).join("");
+    els.dots.innerHTML = spot.items.map((a, i) => `<button aria-label="Show spotlight ${i + 1}: ${esc(displayTitle(a))}" aria-current="${i === 0}"></button>`).join("");
+    els.spotControls.hidden = spot.items.length < 2;
+    startAuto();
+  } catch {
+    els.slides.innerHTML = `<div class="spot-slide is-active"><div class="spot-text"><p class="spot-rank">Spotlight unavailable</p><h2 class="spot-title">Refresh the page to try again.</h2></div></div>`;
+  }
+}
+function showSlide(n) {
+  if (!spot.items.length) return;
+  spot.i = (n + spot.items.length) % spot.items.length;
+  els.slides.querySelectorAll(".spot-slide").forEach((s, i) => s.classList.toggle("is-active", i === spot.i));
+  els.dots.querySelectorAll("button").forEach((d, i) => d.setAttribute("aria-current", i === spot.i));
+}
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function startAuto() {
+  clearInterval(spot.timer);
+  if (!reduceMotion) spot.timer = setInterval(() => showSlide(spot.i + 1), 7000);
+}
+$("spot-prev").addEventListener("click", () => { showSlide(spot.i - 1); startAuto(); });
+$("spot-next").addEventListener("click", () => { showSlide(spot.i + 1); startAuto(); });
+els.dots.addEventListener("click", (e) => {
+  const i = [...els.dots.children].indexOf(e.target.closest("button"));
+  if (i >= 0) { showSlide(i); startAuto(); }
+});
+const spotEl = $("spotlight");
+spotEl.addEventListener("mouseenter", () => clearInterval(spot.timer));
+spotEl.addEventListener("mouseleave", startAuto);
+spotEl.addEventListener("focusin", () => clearInterval(spot.timer));
+let touchX = null;
+spotEl.addEventListener("touchstart", (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+spotEl.addEventListener("touchend", (e) => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  if (Math.abs(dx) > 50) { showSlide(spot.i + (dx < 0 ? 1 : -1)); startAuto(); }
+  touchX = null;
+});
+els.slides.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-trailer]");
+  if (t) return openDetail(+t.dataset.trailer, true);
+  const d = e.target.closest("[data-detail]");
+  if (d) openDetail(+d.dataset.detail);
+});
+
+/* ---------- Trending ---------- */
+async function loadTrending() {
+  els.trend.innerHTML = Array.from({ length: 6 }, () => `<div class="trend"><img alt=""></div>`).join("");
+  try {
+    const json = await api(`${API}/top/anime?filter=airing&limit=10`);
+    const list = uniq(json.data).slice(0, 10);
+    list.forEach((a) => state.cache.set(`anime:${a.mal_id}`, a));
+    els.trend.innerHTML = list.map((a, i) => `
+      <button class="trend" data-id="${a.mal_id}" aria-label="Trending number ${i + 1}: ${esc(displayTitle(a))}">
+        <img src="${esc(poster(a))}" alt="" loading="lazy">
+        <span class="rank" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>
+        <span class="t-name" aria-hidden="true">${esc(displayTitle(a))}</span>
+      </button>`).join("");
+  } catch {
+    els.trend.innerHTML = `<p class="note">Couldn't load trending anime. Refresh to try again.</p>`;
+  }
+}
+els.trend.addEventListener("click", (e) => {
+  const t = e.target.closest(".trend[data-id]");
+  if (t) openDetail(+t.dataset.id);
+});
+
+/* ---------- Header: menu, search toggle, watchlist ---------- */
+const menuBtn = $("menu-btn");
+menuBtn.addEventListener("click", () => {
+  const open = els.menu.hidden;
+  els.menu.hidden = !open;
+  menuBtn.setAttribute("aria-expanded", open);
+  menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+});
+els.menu.addEventListener("click", (e) => {
+  const a = e.target.closest("a");
+  if (!a) return;
+  els.menu.hidden = true;
+  menuBtn.setAttribute("aria-expanded", false);
+  if (a.dataset.go) { state.query = ""; setView(a.dataset.go); }
+});
+const searchToggle = $("search-toggle");
+searchToggle.addEventListener("click", () => {
+  const open = els.form.classList.toggle("is-open");
+  searchToggle.setAttribute("aria-expanded", open);
+  if (open) els.input.focus();
+});
+$("wl-btn").addEventListener("click", () => {
+  state.query = "";
+  setView("watchlist");
+  $("browse").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
+});
+
 /* ---------- Start ---------- */
 saveWL();
+loadSpotlight();
+loadTrending();
 buildDays();
 loadView(true);

@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121016">
   <title>Ianime — find your next anime</title>
-  <meta name="description" content="Browse what's airing this week, top-rated and upcoming anime, and keep your own watchlist.">
+  <meta name="description" content="Spotlight picks, trending shows, what's airing this week, and your own watchlist.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -12,25 +13,65 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="logo" href="./" aria-label="Ianime home">Ianime<span aria-hidden="true">アニメ</span></a>
+    <button class="icon-btn" id="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+    <a class="logo" href="./" aria-label="Ianime home">I<span>anime</span></a>
     <form class="search" id="search-form" role="search">
       <label class="visually-hidden" for="search-input">Search anime</label>
-      <input id="search-input" type="search" placeholder="Search by title, e.g. Frieren" autocomplete="off">
-      <button type="submit">Search</button>
+      <input id="search-input" type="search" placeholder="Search anime…" autocomplete="off">
+      <button type="submit" aria-label="Search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      </button>
     </form>
+    <div class="top-actions">
+      <button class="icon-btn" id="search-toggle" aria-label="Show search" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      </button>
+      <button class="icon-btn wl-btn" id="wl-btn" aria-label="Open my watchlist">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+        <span id="wl-badge" class="badge" hidden>0</span>
+      </button>
+    </div>
   </header>
 
+  <nav class="menu" id="menu" hidden aria-label="Main">
+    <a href="#spotlight">Spotlight</a>
+    <a href="#trending">Trending</a>
+    <a href="#onair">On air this week</a>
+    <a href="#browse" data-go="season">This season</a>
+    <a href="#browse" data-go="top">Top rated</a>
+    <a href="#browse" data-go="upcoming">Upcoming</a>
+    <a href="#browse" data-go="watchlist">My watchlist</a>
+  </nav>
+
   <main>
-    <section class="onair" aria-labelledby="onair-title">
-      <div class="onair-head">
-        <h1 id="onair-title">On air <span id="onair-day">today</span></h1>
-        <p class="onair-note">Broadcast times are in Japan time (JST).</p>
+    <section class="spotlight" id="spotlight" aria-roledescription="carousel" aria-label="Spotlight">
+      <div class="spot-slides" id="spot-slides" aria-live="polite">
+        <div class="spot-slide is-active spot-loading"><div class="spot-text"><p class="spot-rank">Loading spotlight…</p></div></div>
+      </div>
+      <div class="spot-controls" id="spot-controls" hidden>
+        <button class="spot-arrow" id="spot-prev" aria-label="Previous spotlight">‹</button>
+        <div class="spot-dots" id="spot-dots"></div>
+        <button class="spot-arrow" id="spot-next" aria-label="Next spotlight">›</button>
+      </div>
+    </section>
+
+    <section class="block" id="trending" aria-labelledby="trending-title">
+      <h2 id="trending-title" class="block-title">Trending</h2>
+      <div class="trend-row" id="trend-row"></div>
+    </section>
+
+    <section class="block" id="onair" aria-labelledby="onair-title">
+      <div class="block-head">
+        <h2 id="onair-title" class="block-title">On air <span id="onair-day">today</span></h2>
+        <p class="note">Times in Japan time (JST)</p>
       </div>
       <div class="days" role="tablist" aria-label="Day of the week" id="days"></div>
       <div class="strip" id="strip" aria-live="polite"></div>
     </section>
 
-    <section class="browse" aria-labelledby="browse-title">
+    <section class="block" id="browse" aria-labelledby="browse-title">
       <h2 id="browse-title" class="visually-hidden">Browse anime</h2>
       <nav class="tabs" role="tablist" aria-label="Browse lists" id="tabs">
         <button role="tab" data-view="season" aria-selected="true">This season</button>
@@ -41,16 +82,16 @@
       </nav>
       <p class="status" id="status" aria-live="polite"></p>
       <div class="grid" id="grid"></div>
-      <div class="more-wrap"><button class="more" id="more" hidden>Load more</button></div>
+      <div class="more-wrap"><button class="btn btn-ghost" id="more" hidden>Load more</button></div>
     </section>
   </main>
 
   <footer class="footer">
-    <p>Anime data from <a href="https://jikan.moe" target="_blank" rel="noopener">Jikan</a>, the unofficial MyAnimeList API. Your watchlist is saved in this browser only.</p>
+    <p>Anime info from <a href="https://jikan.moe" target="_blank" rel="noopener">Jikan</a> (MyAnimeList data). Ianime doesn't host videos; "Where to watch" links go to official streaming services. Your watchlist is saved in this browser only.</p>
   </footer>
 
   <dialog id="detail" aria-labelledby="d-title">
-    <button class="close" id="d-close" aria-label="Close details">×</button>
+    <button class="close" id="d-close" aria-label="Close">×</button>
     <div id="d-body"></div>
   </dialog>
 
