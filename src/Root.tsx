@@ -1,5 +1,6 @@
 import { Composition, Folder, Still } from "remotion";
 import { Avatar } from "./Avatar/Avatar";
+import { ReelFrame } from "./Reels/ReelFrame";
 import { HelloWorld } from "./HelloWorld";
 import { Logo } from "./HelloWorld/Logo";
 import { Title } from "./HelloWorld/Title";
@@ -248,6 +249,9 @@ export const RemotionRoot: React.FC = () => {
         width={1080}
         height={1920}
       />
+      <Folder name="Reels">
+        <Still id="ReelFrame" component={ReelFrame} width={1080} height={1920} defaultProps={{ kicker: "THE 48 LAWS OF POWER", big: "LAW 1", title: "NEVER OUTSHINE THE MASTER", handle: "@powerdecoded4" }} />
+      </Folder>
       <Folder name="ProfilePictures">
         <Still id="AvatarCrowned" component={Avatar} width={1080} height={1080} defaultProps={{ variant: "crowned" as const }} />
         <Still id="AvatarNumber" component={Avatar} width={1080} height={1080} defaultProps={{ variant: "number" as const }} />
