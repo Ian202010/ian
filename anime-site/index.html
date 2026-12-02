@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ianime — find your next anime</title>
+  <meta name="description" content="Browse what's airing this week, top-rated and upcoming anime, and keep your own watchlist.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="./" aria-label="Ianime home">Ianime<span aria-hidden="true">アニメ</span></a>
+    <form class="search" id="search-form" role="search">
+      <label class="visually-hidden" for="search-input">Search anime</label>
+      <input id="search-input" type="search" placeholder="Search by title, e.g. Frieren" autocomplete="off">
+      <button type="submit">Search</button>
+    </form>
+  </header>
+
+  <main>
+    <section class="onair" aria-labelledby="onair-title">
+      <div class="onair-head">
+        <h1 id="onair-title">On air <span id="onair-day">today</span></h1>
+        <p class="onair-note">Broadcast times are in Japan time (JST).</p>
+      </div>
+      <div class="days" role="tablist" aria-label="Day of the week" id="days"></div>
+      <div class="strip" id="strip" aria-live="polite"></div>
+    </section>
+
+    <section class="browse" aria-labelledby="browse-title">
+      <h2 id="browse-title" class="visually-hidden">Browse anime</h2>
+      <nav class="tabs" role="tablist" aria-label="Browse lists" id="tabs">
+        <button role="tab" data-view="season" aria-selected="true">This season</button>
+        <button role="tab" data-view="top" aria-selected="false">Top rated</button>
+        <button role="tab" data-view="popular" aria-selected="false">Most popular</button>
+        <button role="tab" data-view="upcoming" aria-selected="false">Upcoming</button>
+        <button role="tab" data-view="watchlist" aria-selected="false">My watchlist <span id="wl-count" class="count">0</span></button>
+      </nav>
+      <p class="status" id="status" aria-live="polite"></p>
+      <div class="grid" id="grid"></div>
+      <div class="more-wrap"><button class="more" id="more" hidden>Load more</button></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Anime data from <a href="https://jikan.moe" target="_blank" rel="noopener">Jikan</a>, the unofficial MyAnimeList API. Your watchlist is saved in this browser only.</p>
+  </footer>
+
+  <dialog id="detail" aria-labelledby="d-title">
+    <button class="close" id="d-close" aria-label="Close details">×</button>
+    <div id="d-body"></div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
