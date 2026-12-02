@@ -788,7 +788,10 @@ function renderDetail(a, partial) {
   els.dBody.innerHTML = `
     ${a.banner ? `<img class="d-banner" src="${esc(a.banner)}" alt="" data-title="">` : ""}
     <div class="d-wrap">
-      <img class="d-poster" ${imgAttrs(a)} alt="Poster for ${esc(displayTitle(a))}">
+      <aside class="d-side">
+        <img class="d-poster" ${imgAttrs(a)} alt="Poster for ${esc(displayTitle(a))}">
+        ${more.length ? `<dl class="side-facts">${more.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
+      </aside>
       <div>
         <h2 id="d-title">${esc(displayTitle(a))}</h2>
         ${a.title_english && a.title !== a.title_english ? `<p class="d-alt">${esc(a.title)}${a.title_japanese ? `, ${esc(a.title_japanese)}` : ""}</p>` : `<p class="d-alt">${esc(a.title_japanese || "")}</p>`}
@@ -803,7 +806,7 @@ function renderDetail(a, partial) {
           ${trackHTML(a, saved)}
           <p class="synopsis">${esc(a.synopsis || (partial ? "Loading synopsis…" : "No synopsis yet."))}</p>
           ${tags ? `<ul class="tags" aria-label="Genres and themes">${tags}</ul>` : ""}
-          ${more.length ? `<details class="more-info"><summary>More info</summary><dl>${more.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></details>` : ""}
+          ${more.length ? `<details class="more-info narrow-only"><summary>More info</summary><dl>${more.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></details>` : ""}
           ${a.background ? `<details class="more-info"><summary>Background</summary><p>${esc(a.background)}</p></details>` : ""}
           <div class="d-section">
             <h3>Trailer</h3>
@@ -1517,6 +1520,14 @@ menuBtn.addEventListener("click", () => {
   els.menu.hidden = !open;
   menuBtn.setAttribute("aria-expanded", open);
   menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+});
+// Footer links jump to a browse tab, like the menu.
+document.querySelector(".foot-nav").addEventListener("click", (e) => {
+  const a = e.target.closest("a[data-go]");
+  if (!a) return;
+  state.query = "";
+  if (a.dataset.go === "gems" && !gemsBuilt) { gemsBuilt = true; buildGems(); }
+  setView(a.dataset.go);
 });
 els.menu.addEventListener("click", (e) => {
   if (e.target.closest("[data-random]")) return closeMenu();

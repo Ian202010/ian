@@ -101,7 +101,10 @@
 
     <section class="block" id="spotlight" aria-labelledby="spot-title">
       <div class="block-head">
-        <h2 id="spot-title" class="block-title">Spotlight</h2>
+        <div>
+          <h2 id="spot-title" class="block-title">Spotlight</h2>
+          <p class="block-sub">What fans are talking about this week</p>
+        </div>
         <div class="row-nav">
           <button class="spot-arrow" id="spot-prev" aria-label="Scroll spotlight back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
           <button class="spot-arrow" id="spot-next" aria-label="Scroll spotlight forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
@@ -112,7 +115,10 @@
 
     <section class="block" id="trending" aria-labelledby="trending-title">
       <div class="block-head">
-        <h2 id="trending-title" class="block-title">Trending</h2>
+        <div>
+          <h2 id="trending-title" class="block-title">Trending</h2>
+          <p class="block-sub">The ten most-watched shows right now</p>
+        </div>
         <div class="row-nav">
           <button class="spot-arrow" id="trend-prev" aria-label="Scroll trending back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
           <button class="spot-arrow" id="trend-next" aria-label="Scroll trending forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
@@ -236,8 +242,23 @@
   </main>
 
   <footer class="footer">
+    <div class="foot-brand">
+      <a class="logo" href="./" aria-label="Ianime home">I<span>anime</span></a>
+      <p class="foot-tag">Find your next anime, or the one you can't remember the name of.</p>
+    </div>
+    <nav class="foot-nav" aria-label="Browse">
+      <p class="menu-group">Browse</p>
+      <a href="#browse" data-go="season">This season</a>
+      <a href="#browse" data-go="gems">Hidden gems</a>
+      <a href="#browse" data-go="soon">Coming soon</a>
+      <a href="#browse" data-go="catalog">All anime</a>
+      <a href="#browse" data-go="watchlist">My watchlist</a>
+    </nav>
+    <div class="foot-about">
+      <p class="menu-group">About</p>
     <p>Anime info from <a href="https://jikan.moe" target="_blank" rel="noopener">Jikan</a> (MyAnimeList data) and <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Ianime doesn't host videos; "Where to watch" links go to official streaming services. Your watchlist is saved in this browser only.</p>
     <p><strong>Privacy:</strong> Ianime has no accounts, ads or tracking. Your watchlist and, if you add one, your Claude API key are stored only in this browser. Searches go directly from your browser to the anime databases (and to Anthropic when you use AI with your key).</p>
+    </div>
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
