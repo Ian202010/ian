@@ -28,8 +28,8 @@ const els = {
   tabs: $("tabs"), grid: $("grid"), status: $("status"), more: $("more"),
   wlCount: $("wl-count"), dialog: $("detail"), dBody: $("d-body"),
   form: $("search-form"), input: $("search-input"),
-  wlBadge: $("wl-badge"), slides: $("spot-slides"), dots: $("spot-dots"),
-  spotControls: $("spot-controls"), trend: $("trend-row"), menu: $("menu"),
+  wlBadge: $("wl-badge"),
+  spot: $("spot-row"), trend: $("trend-row"), menu: $("menu"), tracker: $("tracker"),
   soon: $("soon"), soonList: $("soon-list"), soonMore: $("soon-more"),
 };
 
@@ -191,7 +191,7 @@ function cleanEntry(key, v) {
     list: WL_LISTS.includes(v.list) ? v.list : "plan",
     progress: Math.floor(num(v.progress, 100000) || 0),
     myScore: myScore >= 1 ? String(Math.round(myScore)) : "",
-    notes: text(v.notes, 500), added: num(v.added, 1e14) || Date.now(),
+    notes: text(v.notes, 500), added: num(v.added, 1e14) || Date.now(), minutes: num(v.minutes, 600),
   };
 }
 function cleanWatchlist(obj) {
@@ -217,8 +217,14 @@ function saveWL() {
   const exp = document.getElementById("wl-export");
   if (exp) exp.disabled = n === 0;
 }
+// "24 min per ep" / "1 hr 45 min" -> minutes; null when unknown
+function minutesOf(a) {
+  const d = String(a.duration || "");
+  const h = +(d.match(/(\d+)\s*hr/)?.[1] || 0), m = +(d.match(/(\d+)\s*min/)?.[1] || 0);
+  return h * 60 + m || null;
+}
 function slim(a) {
-  return { mal_id: a.mal_id, title: displayTitle(a), image: poster(a), score: a.score,
+  return { mal_id: a.mal_id, title: displayTitle(a), image: poster(a), score: a.score, minutes: minutesOf(a),
     episodes: a.episodes, type: a.type, year: a.year, list: "plan", progress: 0, myScore: "", notes: "",
     added: Date.now() };
 }
@@ -416,7 +422,8 @@ async function loadView(reset = true) {
   $("archive-filters").hidden = v !== "archive";
   $("wl-tools").hidden = v !== "watchlist";
   els.soon.hidden = v !== "soon";
-  els.grid.hidden = v === "soon";
+  els.tracker.hidden = v !== "watchlist";
+  els.grid.hidden = v === "soon" || v === "watchlist";
   if (v === "soon") {
     state.req++;
     els.more.hidden = true;
@@ -462,21 +469,150 @@ async function loadView(reset = true) {
 
 const listLabel = (l) => ({ plan: "Plan to watch", watching: "Watching", done: "Finished", paused: "Paused", dropped: "Dropped" }[l] || "Plan to watch");
 const LISTS = WL_LISTS;
-function renderWatchlist() {
+/* ---------- My watchlist as a tracker: stats, Up next, lists by status ---------- */
+const Q_AIRING = `query ($ids: [Int]) { Page(perPage: 50) { media(idMal_in: $ids, type: ANIME) { idMal status episodes nextAiringEpisode { airingAt episode } } } }`;
+const airing = { data: new Map(), fetched: 0, loading: false };
+// Live "next episode" info for shows being watched or planned, at most every 10 minutes.
+async function loadAiring() {
+  if (airing.loading || Date.now() - airing.fetched < 600000) return;
+  const ids = Object.values(watchlist).filter((w) => typeof w.mal_id === "number" && ["watching", "plan", "paused"].includes(w.list)).map((w) => w.mal_id);
+  if (!ids.length) return;
+  airing.loading = true;
+  try {
+    for (let i = 0; i < ids.length; i += 50) {
+      const d = await anilist(Q_AIRING, { ids: ids.slice(i, i + 50) });
+      for (const m of d.Page.media) airing.data.set(m.idMal, m);
+    }
+    airing.fetched = Date.now();
+    if (state.view === "watchlist") renderTracker();
+  } catch {} finally { airing.loading = false; }
+}
+function totalOf(w) {
+  return w.episodes || airing.data.get(w.mal_id)?.episodes || null;
+}
+// How many episodes are out right now (null when unknown).
+function airedOf(w) {
+  const m = airing.data.get(w.mal_id);
+  if (!m) return null;
+  if (m.nextAiringEpisode) return m.nextAiringEpisode.episode - 1;
+  if (m.status === "FINISHED") return m.episodes || totalOf(w);
+  return null;
+}
+function bar(w) {
+  const total = totalOf(w);
+  const pct = total ? Math.min(100, Math.round(((w.progress || 0) / total) * 100)) : 0;
+  return `<span class="bar" role="img" aria-label="${w.progress || 0} of ${total || "?"} episodes watched"><i style="width:${pct}%"></i></span>`;
+}
+function plusOne(w) {
+  const total = totalOf(w);
+  if (total && (w.progress || 0) >= total) return "";
+  return `<button type="button" class="btn btn-ghost btn-sm plus" data-plus="${esc(w.mal_id)}" aria-label="Mark episode ${(w.progress || 0) + 1} of ${esc(w.title)} watched">+1</button>`;
+}
+function upNextLine(w) {
+  const p = w.progress || 0, total = totalOf(w), aired = airedOf(w), m = airing.data.get(w.mal_id);
+  if (aired != null && aired > p) {
+    const n = aired - p;
+    return `<b class="ready">${n === 1 ? "Episode " + (p + 1) + " is out" : `${n} episodes ready`}</b>`;
+  }
+  if (m?.nextAiringEpisode && m.nextAiringEpisode.episode === p + 1) {
+    return `Ep ${p + 1} airs in <b data-at="${m.nextAiringEpisode.airingAt}" data-past="now">${until(m.nextAiringEpisode.airingAt)}</b>`;
+  }
+  if (total) return `${total - p} of ${total} left`;
+  return `Next: episode ${p + 1}`;
+}
+function trackerStats() {
+  const items = Object.values(watchlist);
+  const eps = items.reduce((n, w) => n + (w.progress || 0), 0);
+  const mins = items.reduce((n, w) => n + (w.progress || 0) * (w.minutes || 24), 0);
+  const scored = items.filter((w) => w.myScore);
+  const mean = scored.length ? (scored.reduce((n, w) => n + +w.myScore, 0) / scored.length).toFixed(1) : "–";
+  const guess = items.some((w) => w.progress && !w.minutes);
+  return [
+    [items.length, "shows saved"],
+    [eps.toLocaleString(), "episodes watched"],
+    [`${guess ? "about " : ""}${(mins / 60).toFixed(mins >= 600 ? 0 : 1)}`, "hours watched"],
+    [items.filter((w) => w.list === "done").length, "finished"],
+    [mean, "your average score"],
+  ];
+}
+function renderTracker() {
   const items = Object.values(watchlist);
   els.more.hidden = true;
-  els.status.textContent = items.length ? `${items.length} saved` : "";
+  els.status.textContent = "";
   if (!items.length) {
-    els.grid.innerHTML = `<div class="empty-state"><h3>Your watchlist is empty</h3><p>Press the bookmark on any poster to save a show here, or import a list you exported before.</p></div>`;
+    els.tracker.innerHTML = `<div class="empty-state"><h3>Your watchlist is empty</h3>
+      <p>Save shows with the bookmark on any poster. Here you'll see what to watch next, when new episodes air, and your progress.</p>
+      <div class="empty-actions"><button type="button" class="btn btn-red btn-sm" data-go-view="season">Browse this season</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-go-find>Find an anime</button></div></div>`;
     return;
   }
-  items.sort((a, b) => LISTS.indexOf(a.list) - LISTS.indexOf(b.list) || (b.added || 0) - (a.added || 0));
-  els.grid.innerHTML = "";
-  appendCards(items.map((w) => ({
-    ...w, title_english: null,
-    metaOverride: [listLabel(w.list), w.progress ? `Ep ${w.progress}${w.episodes ? `/${w.episodes}` : ""}` : null, w.myScore ? `My score ${w.myScore}` : null].filter(Boolean).join(", "),
-  })), false);
+  loadAiring();
+  const watching = items.filter((w) => w.list === "watching").sort((a, b) => {
+    const ready = (w) => { const x = airedOf(w); return x != null && x > (w.progress || 0) ? 0 : 1; };
+    const next = (w) => airing.data.get(w.mal_id)?.nextAiringEpisode?.airingAt || Infinity;
+    return ready(a) - ready(b) || next(a) - next(b) || (b.added || 0) - (a.added || 0);
+  });
+  const groups = [["plan", "Plan to watch", true], ["paused", "Paused", true], ["done", "Finished", false], ["dropped", "Dropped", false]];
+  const row = (w) => `
+    <li class="t-row">
+      <button class="t-open" data-open-id="${esc(w.mal_id)}" aria-label="Open ${esc(w.title)}"><img ${imgAttrs(w, w.title)} alt="" loading="lazy"></button>
+      <div class="t-main">
+        <button class="t-title" data-open-id="${esc(w.mal_id)}">${esc(w.title)}</button>
+        <span class="t-meta">${esc([w.type, totalOf(w) ? `${w.progress || 0} of ${totalOf(w)} watched` : w.progress ? `${w.progress} watched` : null, w.myScore ? `your score ${w.myScore}` : null].filter(Boolean).join(", "))}</span>
+        ${bar(w)}
+      </div>
+      ${w.list === "done" || w.list === "dropped" ? "" : plusOne(w)}
+    </li>`;
+  els.tracker.innerHTML = `
+    <ul class="stats" aria-label="Your watching stats">${trackerStats().map(([n, l]) => `<li><b>${esc(n)}</b><span>${esc(l)}</span></li>`).join("")}</ul>
+    <section class="t-group" aria-labelledby="t-next">
+      <h3 id="t-next">Up next <span class="count">${watching.length}</span></h3>
+      ${watching.length ? `<ul class="next-grid">${watching.map((w) => `
+        <li class="next-card">
+          <button class="t-open" data-open-id="${esc(w.mal_id)}" aria-label="Open ${esc(w.title)}"><img ${imgAttrs(w, w.title)} alt="" loading="lazy"></button>
+          <div class="t-main">
+            <button class="t-title" data-open-id="${esc(w.mal_id)}">${esc(w.title)}</button>
+            <span class="t-when">${upNextLine(w)}</span>
+            ${bar(w)}
+            <span class="t-meta">Watched ${w.progress || 0}${totalOf(w) ? ` of ${totalOf(w)}` : ""}</span>
+          </div>
+          ${plusOne(w)}
+        </li>`).join("")}</ul>`
+        : `<p class="note">Nothing in progress. Press +1 on a show below, or set a show to Watching in its details, and it moves here.</p>`}
+    </section>
+    ${groups.map(([key, label, open]) => {
+      const list = items.filter((w) => w.list === key).sort((a, b) => (b.added || 0) - (a.added || 0));
+      if (!list.length) return "";
+      return `<details class="t-group"${open ? " open" : ""}><summary><h3>${label} <span class="count">${list.length}</span></h3></summary>
+        <ul class="t-list">${list.map(row).join("")}</ul></details>`;
+    }).join("")}`;
+  tick();
 }
+function renderWatchlist() { renderTracker(); }
+// +1: next episode watched; moves Plan to Watching, and to Finished on the last episode.
+function bump(id) {
+  const w = watchlist[id];
+  if (!w) return;
+  const before = { ...w };
+  const total = totalOf(w);
+  w.progress = Math.min(total || Infinity, (w.progress || 0) + 1);
+  if (w.list === "plan" || w.list === "paused") w.list = "watching";
+  if (total && w.progress >= total) w.list = "done";
+  saveWL();
+  renderTracker();
+  toast(w.list === "done" ? `Finished “${w.title}”` : `Watched episode ${w.progress} of “${w.title}”`, () => {
+    watchlist[id] = before; saveWL(); renderTracker();
+  });
+}
+els.tracker.addEventListener("click", (e) => {
+  const plus = e.target.closest("[data-plus]");
+  if (plus) return bump(plus.dataset.plus);
+  const open = e.target.closest("[data-open-id]");
+  if (open) return openDetail(idOf(open.dataset.openId));
+  const go = e.target.closest("[data-go-view]");
+  if (go) return setView(go.dataset.goView);
+  if (e.target.closest("[data-go-find]")) { $("find").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" }); $("mem-input").focus({ preventScroll: true }); }
+});
 
 function setView(view) {
   if (view !== "search") state.lastView = view;
@@ -900,7 +1036,6 @@ els.dBody.addEventListener("click", (e) => {
 /* ---------- Spotlight + Trending (AniList trending, Jikan as backup) ---------- */
 const PLAY = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z" fill="currentColor"/></svg>`;
 const Q_TRENDING = `query { Page(perPage: 20) { media(type: ANIME, sort: TRENDING_DESC, isAdult: false) { ${MEDIA_FIELDS} } } }`;
-const spot = { items: [], i: 0, timer: null, paused: false };
 async function loadHome() {
   els.trend.innerHTML = Array.from({ length: 6 }, () => `<div class="trend"><img alt=""></div>`).join("");
   try {
@@ -922,8 +1057,7 @@ async function loadHomeFromJikan() {
     items.forEach((a) => state.cache.set(`anime:${a.mal_id}`, a));
     renderSpotlight(items);
   } catch {
-    els.slides.innerHTML = `<div class="spot-slide is-active"><div class="spot-text"><h2 class="spot-title">The spotlight didn't load</h2><div id="spot-fail"></div></div></div>`;
-    failure($("spot-fail"), "The anime databases didn't answer.", loadHome);
+    failure(els.spot, "The spotlight didn't load.", loadHome);
   }
   try {
     const json = await api(`${API}/top/anime?sfw&filter=airing&limit=10`);
@@ -934,34 +1068,34 @@ async function loadHomeFromJikan() {
     failure(els.trend, "Trending anime didn't load.", loadHome);
   }
 }
+// Spotlight: a row of wide cards under the search hero (no auto-rotation, so nothing moves on its own).
 function renderSpotlight(items) {
-  spot.items = items;
-  els.slides.innerHTML = items.map((a, i) => `
-    <article class="spot-slide${i === 0 ? " is-active" : ""}" aria-roledescription="slide" aria-label="${i + 1} of ${items.length}">
-      <picture>
-        ${a.banner && poster(a) ? `<source media="(max-width: 720px)" srcset="${esc(poster(a))}">` : ""}
-        <img class="spot-bg${a.banner ? " is-banner" : ""}" ${imgAttrs(a, displayTitle(a), a.banner)} alt="" ${i ? 'loading="lazy"' : ""}>
-      </picture>
-      <img class="spot-poster" ${imgAttrs(a)} alt="" ${i ? 'loading="lazy"' : ""}>
-      <div class="spot-text">
-        <h2 class="spot-title">${esc(displayTitle(a))}</h2>
-        <p class="spot-meta"><b>#${i + 1} trending</b>${a.score ? `<span class="star">★ ${fmtScore(a)}</span>` : ""}<span>${esc([a.type, a.episodes ? `${a.episodes} eps` : "Airing", (a.genres || []).slice(0, 2).map((g) => g.name).join(", ")].filter(Boolean).join(" | "))}</span></p>
-        <p class="spot-syn">${esc(a.synopsis || "")}</p>
+  els.spot.innerHTML = items.map((a, i) => `
+    <article class="spot-card">
+      <button class="spot-open" data-detail="${esc(a.mal_id)}" aria-label="See details: ${esc(displayTitle(a))}">
+        <img class="spot-img${a.banner ? " is-banner" : ""}" ${imgAttrs(a, displayTitle(a), a.banner)} alt="" ${i > 1 ? 'loading="lazy"' : ""}>
+      </button>
+      <div class="spot-info">
+        <p class="spot-meta"><b>#${i + 1} trending</b>${a.score ? `<span class="star">★ ${fmtScore(a)}</span>` : ""}<span>${esc([a.type, a.episodes ? `${a.episodes} eps` : "Airing"].filter(Boolean).join(", "))}</span></p>
+        <h3 class="spot-title">${esc(displayTitle(a))}</h3>
+        <p class="spot-genres">${esc((a.genres || []).slice(0, 3).map((g) => g.name).join(", "))}</p>
         <div class="spot-actions">
           ${hasTrailer(a)
-            ? `<button class="btn btn-red" data-trailer="${esc(a.mal_id)}">${PLAY} Watch trailer</button>
-               <button class="btn btn-ghost" data-detail="${esc(a.mal_id)}">See details</button>`
-            : `<button class="btn btn-red" data-detail="${esc(a.mal_id)}">See details</button>`}
+            ? `<button class="btn btn-red btn-sm" data-trailer="${esc(a.mal_id)}">${PLAY} Watch trailer</button>
+               <button class="btn btn-ghost btn-sm" data-detail="${esc(a.mal_id)}">See details</button>`
+            : `<button class="btn btn-ghost btn-sm" data-detail="${esc(a.mal_id)}">See details</button>`}
         </div>
       </div>
     </article>`).join("");
-  els.dots.innerHTML = items.map((a, i) => `<button tabindex="-1" aria-label="Show spotlight ${i + 1}: ${esc(displayTitle(a))}" aria-current="${i === 0}"></button>`).join("");
-  els.spotControls.hidden = items.length < 2;
-  spot.i = 0;
-  $("spot-count").textContent = `1 / ${items.length}`;
-  startAuto();
+}
+// The search hero's backdrop: a wall of this week's trending posters.
+function renderFindArt(list) {
+  const art = $("find-art");
+  if (!art) return;
+  art.innerHTML = list.slice(0, 12).map((a) => `<img ${imgAttrs(a)} alt="" loading="lazy">`).join("");
 }
 function renderTrending(list) {
+  renderFindArt(list);
   els.trend.innerHTML = list.map((a, i) => `
     <button class="trend" data-id="${esc(a.mal_id)}" aria-label="Trending number ${i + 1}: ${esc(displayTitle(a))}">
       <img ${imgAttrs(a)} alt="" loading="lazy">
@@ -969,54 +1103,7 @@ function renderTrending(list) {
       <span class="t-name" aria-hidden="true">${esc(displayTitle(a))}</span>
     </button>`).join("");
 }
-function showSlide(n) {
-  if (!spot.items.length) return;
-  spot.i = (n + spot.items.length) % spot.items.length;
-  els.slides.querySelectorAll(".spot-slide").forEach((s, i) => s.classList.toggle("is-active", i === spot.i));
-  els.dots.querySelectorAll("button").forEach((d, i) => d.setAttribute("aria-current", i === spot.i));
-  $("spot-count").textContent = `${spot.i + 1} / ${spot.items.length}`;
-}
-// Auto-rotation can always be paused (moving content needs a stop button); it never starts under reduced motion.
-function startAuto() {
-  clearInterval(spot.timer);
-  if (!reduceMotion && !spot.paused) spot.timer = setInterval(() => showSlide(spot.i + 1), 7000);
-}
-function setPaused(paused) {
-  spot.paused = paused;
-  const b = $("spot-pause");
-  b.setAttribute("aria-pressed", paused);
-  b.setAttribute("aria-label", paused ? "Play the spotlight" : "Pause the spotlight");
-  b.classList.toggle("is-paused", paused);
-  if (paused) clearInterval(spot.timer); else startAuto();
-}
-$("spot-pause").addEventListener("click", () => setPaused(!spot.paused));
-// Auto-rotation also stops while the spotlight is off screen or the browser tab is hidden.
-let spotVisible = true;
-if ("IntersectionObserver" in window) {
-  new IntersectionObserver(([e]) => { spotVisible = e.isIntersecting; spotVisible && !document.hidden ? startAuto() : clearInterval(spot.timer); })
-    .observe($("spotlight"));
-}
-document.addEventListener("visibilitychange", () => { document.hidden || !spotVisible ? clearInterval(spot.timer) : startAuto(); });
-if (reduceMotion) setPaused(true);
-$("spot-prev").addEventListener("click", () => { showSlide(spot.i - 1); startAuto(); });
-$("spot-next").addEventListener("click", () => { showSlide(spot.i + 1); startAuto(); });
-els.dots.addEventListener("click", (e) => {
-  const i = [...els.dots.children].indexOf(e.target.closest("button"));
-  if (i >= 0) { showSlide(i); startAuto(); }
-});
-const spotEl = $("spotlight");
-spotEl.addEventListener("mouseenter", () => clearInterval(spot.timer));
-spotEl.addEventListener("mouseleave", startAuto);
-spotEl.addEventListener("focusin", () => clearInterval(spot.timer));
-let touchX = null;
-spotEl.addEventListener("touchstart", (e) => { touchX = e.touches[0].clientX; }, { passive: true });
-spotEl.addEventListener("touchend", (e) => {
-  if (touchX === null) return;
-  const dx = e.changedTouches[0].clientX - touchX;
-  if (Math.abs(dx) > 50) { showSlide(spot.i + (dx < 0 ? 1 : -1)); startAuto(); }
-  touchX = null;
-});
-els.slides.addEventListener("click", (e) => {
+els.spot.addEventListener("click", (e) => {
   const t = e.target.closest("[data-trailer]");
   if (t) return openDetail(idOf(t.dataset.trailer), true);
   const d = e.target.closest("[data-detail]");
@@ -1312,7 +1399,8 @@ $("wl-import").addEventListener("change", async (e) => {
       const ahead = (v.progress || 0) > (cur.progress || 0) ? v : cur;
       const other = ahead === v ? cur : v;
       const merged = { ...other, ...ahead, notes: ahead.notes || other.notes, myScore: ahead.myScore || other.myScore };
-      if (JSON.stringify(merged) !== JSON.stringify(cur)) { watchlist[k] = merged; updated++; } else kept++;
+      const changed = Object.keys({ ...cur, ...merged }).some((f) => String(merged[f] ?? "") !== String(cur[f] ?? ""));
+      if (changed) { watchlist[k] = merged; updated++; } else kept++;
     }
     saveWL();
     renderWatchlist();
@@ -1771,7 +1859,9 @@ $("mem-results").addEventListener("click", (e) => {
 /* ---------- Start ---------- */
 rove(els.tabs);
 rove($("soon-modes"));
-[els.tabs, els.days, els.trend, els.strip, $("soon-modes")].forEach(edgeFade);
+[els.tabs, els.days, els.trend, els.strip, els.spot, $("soon-modes")].forEach(edgeFade);
+$("spot-prev").addEventListener("click", () => els.spot.scrollBy({ left: -els.spot.clientWidth * 0.8, behavior: reduceMotion ? "auto" : "smooth" }));
+$("spot-next").addEventListener("click", () => els.spot.scrollBy({ left: els.spot.clientWidth * 0.8, behavior: reduceMotion ? "auto" : "smooth" }));
 $("trend-prev").addEventListener("click", () => els.trend.scrollBy({ left: -els.trend.clientWidth * 0.8, behavior: reduceMotion ? "auto" : "smooth" }));
 $("trend-next").addEventListener("click", () => els.trend.scrollBy({ left: els.trend.clientWidth * 0.8, behavior: reduceMotion ? "auto" : "smooth" }));
 buildCatalog();

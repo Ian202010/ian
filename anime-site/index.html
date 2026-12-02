@@ -47,7 +47,7 @@
   <nav class="menu" id="menu" hidden aria-label="Main">
     <p class="menu-group">Discover</p>
     <a href="#spotlight">Spotlight</a>
-    <a href="#memory">Can't remember the name?</a>
+    <a href="#find">Can't remember the name?</a>
     <a href="#trending">Trending</a>
     <a href="#onair">On air this week</a>
     <p class="menu-group">Browse</p>
@@ -63,37 +63,22 @@
   </nav>
 
   <main id="main">
-    <h1 class="visually-hidden">Ianime: anime guide with the weekly schedule, what's coming soon, every anime A–Z and your watchlist</h1>
-    <section class="spotlight" id="spotlight" aria-roledescription="carousel" aria-label="Spotlight">
-      <div class="spot-slides" id="spot-slides" aria-live="polite">
-        <div class="spot-slide is-active spot-loading"><div class="spot-text"><p class="spot-rank">Loading spotlight…</p></div></div>
-      </div>
-      <div class="spot-controls" id="spot-controls" hidden>
-        <button class="spot-arrow" id="spot-prev" aria-label="Previous spotlight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-        <div class="spot-dots" id="spot-dots"></div>
-        <button class="spot-arrow" id="spot-next" aria-label="Next spotlight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-        <span class="spot-count" id="spot-count" aria-hidden="true"></span>
-        <button class="spot-arrow spot-pause" id="spot-pause" aria-label="Pause the spotlight" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true" class="i-pause"><path d="M9 6v12M15 6v12"/></svg>
-          <svg viewBox="0 0 24 24" aria-hidden="true" class="i-play"><path d="m8 5 11 7-11 7z" fill="currentColor"/></svg>
-        </button>
-      </div>
-    </section>
-
-    <section class="memory" id="memory" aria-labelledby="mem-title">
-      <h2 id="mem-title">Can't remember the name?</h2>
-      <label class="mem-lead" for="mem-input">Describe what you remember: the story, a character, how it looked, roughly when you saw it. English or Spanish both work.</label>
-      <form class="mem-form" id="mem-form" role="search">
-        <textarea id="mem-input" rows="2" maxlength="800" placeholder="e.g. a boy whose body stretches like rubber sails with pirates looking for a treasure"></textarea>
-        <button class="btn btn-red" type="submit">Find it</button>
-      </form>
-      <div class="mem-examples" id="mem-examples" aria-label="Example descriptions">
-        <span>Try:</span>
-        <button type="button">90s anime about bounty hunters in space</button>
-        <button type="button">girl swaps bodies with a boy from the countryside</button>
-        <button type="button">chico que reencarna como un slime en otro mundo</button>
-      </div>
-      <div id="mem-results" class="mem-results" aria-live="polite" hidden></div>
+    <section class="find" id="find" aria-labelledby="find-title">
+      <div class="find-art" id="find-art" aria-hidden="true"></div>
+      <div class="find-inner">
+        <h1 id="find-title">Find any anime, even if you forgot its name</h1>
+        <label class="find-lead" for="mem-input">Type a title, or describe what you remember: the story, a character, how it looked, roughly when you saw it. English or Spanish.</label>
+        <form class="mem-form" id="mem-form" role="search">
+          <textarea id="mem-input" rows="2" maxlength="800" placeholder="e.g. a boy whose body stretches like rubber sails with pirates looking for a treasure"></textarea>
+          <button class="btn btn-red" type="submit">Find it</button>
+        </form>
+        <div class="mem-examples" id="mem-examples" aria-label="Example descriptions">
+          <span>Try:</span>
+          <button type="button">90s anime about bounty hunters in space</button>
+          <button type="button">girl swaps bodies with a boy from the countryside</button>
+          <button type="button">chico que reencarna como un slime en otro mundo</button>
+        </div>
+        <div id="mem-results" class="mem-results" aria-live="polite" hidden></div>
       <details class="ai-key" id="ai-key">
         <summary>AI suggestions with your own Claude key <span class="ai-state" id="ai-key-state">Off</span></summary>
         <div class="ai-key-body">
@@ -110,6 +95,18 @@
           <button class="btn btn-ghost btn-sm" id="ai-key-remove" type="button" hidden>Remove my key</button>
         </div>
       </details>
+      </div>
+    </section>
+
+    <section class="block" id="spotlight" aria-labelledby="spot-title">
+      <div class="block-head">
+        <h2 id="spot-title" class="block-title">Spotlight</h2>
+        <div class="row-nav">
+          <button class="spot-arrow" id="spot-prev" aria-label="Scroll spotlight back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+          <button class="spot-arrow" id="spot-next" aria-label="Scroll spotlight forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+        </div>
+      </div>
+      <div class="spot-row" id="spot-row"><div class="spot-card skeleton"></div><div class="spot-card skeleton"></div><div class="spot-card skeleton"></div></div>
     </section>
 
     <section class="block" id="trending" aria-labelledby="trending-title">
@@ -217,6 +214,7 @@
         <div id="soon-list" aria-live="polite"></div>
         <div class="more-wrap"><button class="btn btn-ghost" id="soon-more" hidden>Show more anime</button></div>
       </div>
+      <div class="tracker" id="tracker" hidden></div>
       <div class="grid" id="grid"></div>
       <div class="more-wrap"><button class="btn btn-ghost" id="more" hidden>Show more anime</button></div>
     </section>
