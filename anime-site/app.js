@@ -8,12 +8,16 @@ const DAYS = [
   ["sunday", "Sun", "日"],
 ];
 
+// Endpoints and parameters checked against Jikan's OpenAPI spec (jikan-me/jikan-rest).
+// `continuing` keeps long-running shows (One Piece etc.) in season lists, like MyAnimeList does.
 const VIEWS = {
-  season:   (p) => `${API}/seasons/now?sfw=true&limit=24&page=${p}`,
-  top:      (p) => `${API}/top/anime?limit=24&page=${p}`,
-  popular:  (p) => `${API}/top/anime?filter=bypopularity&limit=24&page=${p}`,
-  upcoming: (p) => `${API}/seasons/upcoming?sfw=true&limit=24&page=${p}`,
-  search:   (p, q) => `${API}/anime?q=${encodeURIComponent(q)}&sfw=true&order_by=members&sort=desc&limit=24&page=${p}`,
+  season:   (p) => `${API}/seasons/now?sfw&continuing&limit=24&page=${p}`,
+  top:      (p) => `${API}/top/anime?sfw&limit=24&page=${p}`,
+  popular:  (p) => `${API}/top/anime?sfw&filter=bypopularity&limit=24&page=${p}`,
+  upcoming: (p) => `${API}/seasons/upcoming?sfw&limit=24&page=${p}`,
+  search:   (p, q) => `${API}/anime?q=${encodeURIComponent(q)}&sfw&order_by=members&sort=desc&limit=24&page=${p}`,
+  catalog:  (p) => `${API}/anime?${catalogParams()}&limit=24&page=${p}`,
+  archive:  (p) => `${API}/seasons/${state.archive.year}/${state.archive.season}?sfw&continuing&limit=24&page=${p}${state.archive.type ? `&filter=${state.archive.type}` : ""}`,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -26,7 +30,11 @@ const els = {
   spotControls: $("spot-controls"), trend: $("trend-row"), menu: $("menu"),
 };
 
-const state = { view: "season", page: 1, query: "", loading: false, cache: new Map() };
+const state = {
+  view: "season", page: 1, query: "", req: 0, detailReq: 0, cache: new Map(),
+  catalog: { type: "", status: "", genre: "", letter: "", order: "members" },
+  archive: { year: 0, season: "" },
+};
 
 /* ---------- API with a polite queue (Jikan allows ~3 requests/second) ---------- */
 let queue = Promise.resolve();
@@ -115,8 +123,16 @@ async function selectDay(key) {
   els.dayLabel.textContent = idx === jstDayIndex() ? "today" : `on ${DAYS[idx][1]}`;
   els.strip.innerHTML = `<p class="empty">Loading the ${key} schedule…</p>`;
   try {
-    const json = await api(`${API}/schedules?filter=${key}&sfw=true&limit=25`);
-    const shows = uniq(json.data)
+    // A busy day can have more than 25 shows (the API's page size), so read every page.
+    // `kids` includes children's shows, which the schedule hides by default.
+    let all = [], page = 1, json;
+    do {
+      json = await api(`${API}/schedules?filter=${key}&sfw&kids=true&limit=25&page=${page}`);
+      all = all.concat(json.data);
+      page += 1;
+    } while (json.pagination?.has_next_page && page <= 6);
+    if (!els.days.querySelector(`[data-day="${key}"][aria-selected="true"]`)) return; // user picked another day
+    const shows = uniq(all)
       .sort((a, b) => (a.broadcast?.time || "99").localeCompare(b.broadcast?.time || "99"));
     if (!shows.length) { els.strip.innerHTML = `<p class="empty">Nothing is scheduled for this day.</p>`; return; }
     els.strip.innerHTML = shows.map((a) => `
@@ -160,29 +176,41 @@ function appendCards(list, cache = true) {
 }
 
 async function loadView(reset = true) {
+  $("catalog-filters").hidden = state.view !== "catalog";
+  $("archive-filters").hidden = state.view !== "archive";
   if (state.view === "watchlist") return renderWatchlist();
-  if (state.loading) return;
-  state.loading = true;
+  const req = ++state.req; // newer requests win; older responses are ignored
   if (reset) { state.page = 1; els.grid.innerHTML = skeletons(); }
   els.more.hidden = true;
+  els.more.disabled = true;
   els.status.textContent = state.view === "search" ? `Searching for “${state.query}”…` : "";
   try {
     const json = await api(VIEWS[state.view](state.page, state.query));
+    if (req !== state.req) return;
     if (reset) els.grid.innerHTML = "";
-    const list = uniq(json.data);
+    const shown = new Set([...els.grid.querySelectorAll(".card-open")].map((b) => +b.dataset.id));
+    const list = uniq(json.data).filter((a) => !shown.has(a.mal_id));
     if (!list.length && reset) {
-      els.grid.innerHTML = `<div class="empty-state"><h3>No matches</h3><p>Nothing found for “${esc(state.query)}”. Try the original Japanese title or fewer words.</p></div>`;
+      els.grid.innerHTML = state.view === "search"
+        ? `<div class="empty-state"><h3>No matches</h3><p>Nothing found for “${esc(state.query)}”. Try the Japanese title, a shorter word, or browse All anime A–Z.</p></div>`
+        : `<div class="empty-state"><h3>Nothing here</h3><p>No anime match these filters. Remove a filter to see more.</p></div>`;
     } else appendCards(list);
-    if (state.view === "search") els.status.textContent = `Results for “${state.query}”`;
+    const total = json.pagination?.items?.total;
+    const count = total != null ? `${total.toLocaleString()} anime` : "";
+    if (state.view === "search") els.status.textContent = `Results for “${state.query}”${count ? `: ${count}` : ""}`;
+    else if (state.view === "catalog") els.status.textContent = count ? `${count} in the database match` : "";
+    else if (state.view === "archive") els.status.textContent = `${cap(state.archive.season)} ${state.archive.year}${count ? `: ${count}` : ""}`;
     els.more.hidden = !json.pagination?.has_next_page;
   } catch (err) {
+    if (req !== state.req) return;
     if (reset) els.grid.innerHTML = "";
-    els.status.textContent = `Couldn't load anime (${err.message}). Check your connection and try again.`;
+    els.status.textContent = `Couldn't load anime (${err.message}). Press Load more or switch tabs to try again.`;
     els.more.hidden = false;
   } finally {
-    state.loading = false;
+    if (req === state.req) els.more.disabled = false;
   }
 }
+const cap = (w) => (w ? w[0].toUpperCase() + w.slice(1) : "");
 
 function renderWatchlist() {
   const items = Object.values(watchlist);
@@ -231,15 +259,20 @@ els.grid.addEventListener("click", (e) => {
 /* ---------- Detail dialog ---------- */
 async function openDetail(id, autoplay = false) {
   state.autoplay = autoplay;
+  const req = ++state.detailReq;
+  try { history.replaceState(null, "", `#anime-${id}`); } catch {}
   const quick = state.cache.get(`anime:${id}`) || watchlist[id];
   if (quick) renderDetail(quick, true);
   else els.dBody.innerHTML = `<div class="d-wrap"><p>Loading…</p></div>`;
   if (!els.dialog.open) els.dialog.showModal();
   try {
     const json = await api(`${API}/anime/${id}/full`);
-    if (els.dialog.open) renderDetail(json.data, false);
+    if (els.dialog.open && req === state.detailReq) {
+      renderDetail(json.data, false);
+      loadRecs(id, req);
+    }
   } catch {
-    if (!quick) els.dBody.innerHTML = `<div class="d-wrap"><p>Couldn't load this anime. Close and try again.</p></div>`;
+    if (!quick && req === state.detailReq) els.dBody.innerHTML = `<div class="d-wrap"><p>Couldn't load this anime. Close and try again.</p></div>`;
   }
 }
 function renderDetail(a, partial) {
@@ -251,9 +284,13 @@ function renderDetail(a, partial) {
     a.episodes && `<li>${a.episodes} episodes</li>`,
     a.status && `<li>${esc(a.status)}</li>`,
     a.season && a.year && `<li>${esc(a.season[0].toUpperCase() + a.season.slice(1))} ${a.year}</li>`,
-    a.broadcast?.string && `<li>${esc(a.broadcast.string)}</li>`,
+    a.broadcast?.string && a.status === "Currently Airing" && `<li>${esc(a.broadcast.string)}</li>`,
+    a.aired?.string && `<li>${esc(a.aired.string)}</li>`,
+    a.duration && `<li>${esc(a.duration)}</li>`,
+    a.rating && `<li>${esc(a.rating.split(" - ")[0])}</li>`,
+    a.source && `<li>Source: ${esc(a.source)}</li>`,
     ...(a.studios || []).map((s) => `<li>${esc(s.name)}</li>`),
-    ...(a.genres || []).map((g) => `<li>${esc(g.name)}</li>`),
+    ...[...(a.genres || []), ...(a.themes || []), ...(a.demographics || [])].map((g) => `<li>${esc(g.name)}</li>`),
   ].filter(Boolean).join("");
   const yt = a.trailer?.youtube_id;
   els.dBody.innerHTML = `
@@ -276,6 +313,8 @@ function renderDetail(a, partial) {
             ? `<ul>${a.streaming.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a></li>`).join("")}</ul>`
             : `<p>${partial ? "Checking streaming services…" : "No official streaming links listed yet."}</p>`}
         </div>
+        ${relationsHTML(a)}
+        <div class="recs" id="d-recs"></div>
         ${yt ? `<iframe class="trailer" src="https://www.youtube-nocookie.com/embed/${esc(yt)}${state.autoplay ? "?autoplay=1" : ""}" allow="autoplay; encrypted-media; picture-in-picture" title="Trailer for ${esc(displayTitle(a))}" allowfullscreen loading="lazy"></iframe>` : ""}
       </div>
     </div>`;
@@ -290,14 +329,45 @@ function renderDetail(a, partial) {
 }
 $("d-close").addEventListener("click", () => els.dialog.close());
 els.dialog.addEventListener("click", (e) => { if (e.target === els.dialog) els.dialog.close(); });
-els.dialog.addEventListener("close", () => { els.dBody.innerHTML = ""; }); // stops trailer playback
+els.dialog.addEventListener("close", () => {
+  els.dBody.innerHTML = ""; // stops trailer playback
+  state.detailReq++;
+  try { history.replaceState(null, "", location.pathname + location.search); } catch {}
+});
+// Sequels, prequels, side stories: so a whole franchise can be followed.
+function relationsHTML(a) {
+  const rel = (a.relations || [])
+    .map((r) => ({ relation: r.relation, entries: (r.entry || []).filter((e) => e.type === "anime") }))
+    .filter((r) => r.entries.length);
+  if (!rel.length) return "";
+  return `<div class="related"><h3>Related anime</h3><ul>${rel.map((r) => r.entries.map((e) =>
+    `<li><button class="chip-link" data-open="${e.mal_id}"><span>${esc(r.relation)}</span> ${esc(e.name)}</button></li>`).join("")).join("")}</ul></div>`;
+}
+async function loadRecs(id, req) {
+  try {
+    const json = await api(`${API}/anime/${id}/recommendations`);
+    const box = $("d-recs");
+    if (!box || req !== state.detailReq) return;
+    const recs = (json.data || []).slice(0, 12).map((r) => r.entry);
+    if (!recs.length) return;
+    box.innerHTML = `<h3>If you like this</h3><div class="rec-row">${recs.map((e) => `
+      <button class="rec" data-open="${e.mal_id}">
+        <img src="${esc(e.images?.webp?.large_image_url || e.images?.jpg?.large_image_url || "")}" alt="" loading="lazy">
+        <span>${esc(e.title)}</span>
+      </button>`).join("")}</div>`;
+  } catch {}
+}
+els.dBody.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-open]");
+  if (b) { els.dialog.scrollTop = 0; openDetail(+b.dataset.open); }
+});
 
 /* ---------- Spotlight carousel ---------- */
 const PLAY = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z" fill="currentColor"/></svg>`;
 const spot = { items: [], i: 0, timer: null };
 async function loadSpotlight() {
   try {
-    const json = await api(`${API}/seasons/now?sfw=true&limit=25`);
+    const json = await api(`${API}/seasons/now?sfw&limit=25`);
     spot.items = uniq(json.data).filter((a) => poster(a))
       .sort((a, b) => (b.members || 0) - (a.members || 0)).slice(0, 8);
     if (!spot.items.length) throw new Error("empty");
@@ -364,7 +434,7 @@ els.slides.addEventListener("click", (e) => {
 async function loadTrending() {
   els.trend.innerHTML = Array.from({ length: 6 }, () => `<div class="trend"><img alt=""></div>`).join("");
   try {
-    const json = await api(`${API}/top/anime?filter=airing&limit=10`);
+    const json = await api(`${API}/top/anime?sfw&filter=airing&limit=10`);
     const list = uniq(json.data).slice(0, 10);
     list.forEach((a) => state.cache.set(`anime:${a.mal_id}`, a));
     els.trend.innerHTML = list.map((a, i) => `
@@ -391,11 +461,16 @@ menuBtn.addEventListener("click", () => {
   menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
 });
 els.menu.addEventListener("click", (e) => {
+  if (e.target.closest("[data-random]")) { els.menu.hidden = true; menuBtn.setAttribute("aria-expanded", false); return; }
   const a = e.target.closest("a");
   if (!a) return;
   els.menu.hidden = true;
   menuBtn.setAttribute("aria-expanded", false);
-  if (a.dataset.go) { state.query = ""; setView(a.dataset.go); }
+  if (a.dataset.go) {
+    state.query = "";
+    if (a.dataset.go === "catalog") loadGenres();
+    setView(a.dataset.go);
+  }
 });
 const searchToggle = $("search-toggle");
 searchToggle.addEventListener("click", () => {
@@ -409,7 +484,107 @@ $("wl-btn").addEventListener("click", () => {
   $("browse").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
 });
 
+/* ---------- All anime (A–Z catalog) ---------- */
+// The whole MyAnimeList database (tens of thousands of titles) through /anime with filters.
+function catalogParams() {
+  const c = state.catalog;
+  const q = new URLSearchParams({ order_by: c.order, sort: c.order === "title" ? "asc" : "desc" });
+  if (c.type) q.set("type", c.type);
+  if (c.status) q.set("status", c.status);
+  if (c.genre) q.set("genres", c.genre);
+  if (c.letter) q.set("letter", c.letter);
+  return "sfw&" + q.toString();
+}
+let genresLoaded = false;
+async function loadGenres() {
+  if (genresLoaded) return;
+  genresLoaded = true;
+  const sel = $("f-genre");
+  try {
+    const groups = [["genres", "Genres"], ["themes", "Themes"], ["demographics", "Audience"]];
+    for (const [filter, label] of groups) {
+      const json = await api(`${API}/genres/anime?filter=${filter}`);
+      const og = document.createElement("optgroup");
+      og.label = label;
+      og.innerHTML = json.data.sort((a, b) => a.name.localeCompare(b.name))
+        .map((g) => `<option value="${g.mal_id}">${esc(g.name)} (${g.count.toLocaleString()})</option>`).join("");
+      sel.append(og);
+    }
+  } catch { genresLoaded = false; }
+}
+function buildCatalog() {
+  const letters = $("f-letters");
+  letters.innerHTML = [["", "All"], ...[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map((l) => [l, l])]
+    .map(([v, t]) => `<button data-letter="${v}" aria-pressed="${v === ""}">${t}</button>`).join("");
+  letters.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-letter]");
+    if (!b) return;
+    state.catalog.letter = b.dataset.letter;
+    if (b.dataset.letter) { state.catalog.order = "title"; $("f-order").value = "title"; }
+    letters.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    loadView(true);
+  });
+  for (const [id, key] of [["f-type", "type"], ["f-status", "status"], ["f-genre", "genre"], ["f-order", "order"]]) {
+    $(id).addEventListener("change", (e) => { state.catalog[key] = e.target.value; loadView(true); });
+  }
+}
+
+/* ---------- Season archive ---------- */
+function currentSeason() {
+  const m = new Date().getMonth();
+  return ["winter", "winter", "winter", "spring", "spring", "spring", "summer", "summer", "summer", "fall", "fall", "fall"][m];
+}
+function buildArchive() {
+  const now = new Date().getFullYear();
+  state.archive = { year: now, season: currentSeason(), type: "" };
+  const years = [];
+  for (let y = now + 1; y >= 1917; y--) years.push(y); // MyAnimeList's earliest anime are from 1917
+  $("a-year").innerHTML = years.map((y) => `<option ${y === now ? "selected" : ""}>${y}</option>`).join("");
+  $("a-season").value = state.archive.season;
+  $("a-year").addEventListener("change", (e) => { state.archive.year = +e.target.value; loadView(true); });
+  $("a-season").addEventListener("change", (e) => { state.archive.season = e.target.value; loadView(true); });
+  $("a-type").addEventListener("change", (e) => { state.archive.type = e.target.value; loadView(true); });
+  const step = (dir) => {
+    const order = ["winter", "spring", "summer", "fall"];
+    let i = order.indexOf(state.archive.season) + dir, y = state.archive.year;
+    if (i < 0) { i = 3; y--; } else if (i > 3) { i = 0; y++; }
+    if (y < 1917 || y > now + 1) return;
+    state.archive.season = order[i]; state.archive.year = y;
+    $("a-season").value = order[i]; $("a-year").value = y;
+    loadView(true);
+  };
+  $("a-prev").addEventListener("click", () => step(-1));
+  $("a-next").addEventListener("click", () => step(1));
+}
+
+/* ---------- Random pick ---------- */
+async function surprise() {
+  const btns = document.querySelectorAll("[data-random]");
+  btns.forEach((b) => (b.disabled = true));
+  try {
+    // /random/anime is never cached, so add a unique value to the URL each time
+    const json = await api(`${API}/random/anime?sfw&r=${Date.now()}`);
+    state.cache.set(`anime:${json.data.mal_id}`, json.data);
+    openDetail(json.data.mal_id);
+  } catch {
+    els.status.textContent = "Couldn't pick a random anime. Try again in a moment.";
+  } finally {
+    btns.forEach((b) => (b.disabled = false));
+  }
+}
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-random]")) surprise();
+});
+
 /* ---------- Start ---------- */
+buildCatalog();
+buildArchive();
+els.tabs.addEventListener("click", (e) => {
+  const v = e.target.closest("button[data-view]")?.dataset.view;
+  if (v === "catalog") loadGenres();
+});
+const linked = location.hash.match(/^#anime-(\d+)$/);
+if (linked) openDetail(+linked[1]);
 saveWL();
 loadSpotlight();
 loadTrending();

@@ -42,6 +42,9 @@
     <a href="#browse" data-go="season">This season</a>
     <a href="#browse" data-go="top">Top rated</a>
     <a href="#browse" data-go="upcoming">Upcoming</a>
+    <a href="#browse" data-go="catalog">All anime A–Z</a>
+    <a href="#browse" data-go="archive">Season archive</a>
+    <button class="menu-random" data-random>Surprise me with a random anime</button>
     <a href="#browse" data-go="watchlist">My watchlist</a>
   </nav>
 
@@ -78,8 +81,59 @@
         <button role="tab" data-view="top" aria-selected="false">Top rated</button>
         <button role="tab" data-view="popular" aria-selected="false">Most popular</button>
         <button role="tab" data-view="upcoming" aria-selected="false">Upcoming</button>
+        <button role="tab" data-view="catalog" aria-selected="false">All anime A–Z</button>
+        <button role="tab" data-view="archive" aria-selected="false">Season archive</button>
         <button role="tab" data-view="watchlist" aria-selected="false">My watchlist <span id="wl-count" class="count">0</span></button>
       </nav>
+      <div class="filters" id="catalog-filters" hidden>
+        <div class="filter-row">
+          <label>Type
+            <select id="f-type">
+              <option value="">All types</option><option value="tv">TV</option><option value="movie">Movie</option>
+              <option value="ova">OVA</option><option value="ona">ONA (web)</option><option value="special">Special</option>
+              <option value="tv_special">TV special</option><option value="music">Music</option>
+              <option value="cm">Commercial</option><option value="pv">Promo video</option>
+            </select>
+          </label>
+          <label>Status
+            <select id="f-status">
+              <option value="">Any status</option><option value="airing">Airing now</option>
+              <option value="complete">Finished</option><option value="upcoming">Not yet aired</option>
+            </select>
+          </label>
+          <label>Genre
+            <select id="f-genre"><option value="">All genres</option></select>
+          </label>
+          <label>Sort by
+            <select id="f-order">
+              <option value="members">Most popular</option><option value="score">Highest score</option>
+              <option value="start_date">Newest</option><option value="title">Title A–Z</option>
+              <option value="favorites">Most favorited</option>
+            </select>
+          </label>
+          <button class="btn btn-ghost btn-sm" data-random>Surprise me</button>
+        </div>
+        <div class="letters" id="f-letters" aria-label="Starts with letter"></div>
+      </div>
+      <div class="filters" id="archive-filters" hidden>
+        <div class="filter-row">
+          <button class="spot-arrow" id="a-prev" aria-label="Previous season">‹</button>
+          <label>Season
+            <select id="a-season">
+              <option value="winter">Winter</option><option value="spring">Spring</option>
+              <option value="summer">Summer</option><option value="fall">Fall</option>
+            </select>
+          </label>
+          <label>Year <select id="a-year"></select></label>
+          <button class="spot-arrow" id="a-next" aria-label="Next season">›</button>
+          <label>Type
+            <select id="a-type">
+              <option value="">All types</option><option value="tv">TV</option><option value="movie">Movie</option>
+              <option value="ova">OVA</option><option value="ona">ONA (web)</option><option value="special">Special</option>
+            </select>
+          </label>
+        </div>
+      </div>
       <p class="status" id="status" aria-live="polite"></p>
       <div class="grid" id="grid"></div>
       <div class="more-wrap"><button class="btn btn-ghost" id="more" hidden>Load more</button></div>

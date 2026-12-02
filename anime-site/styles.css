@@ -257,3 +257,48 @@ dialog[open] { animation: pop .18s ease-out; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- Catalog, archive, related, recommendations ---------- */
+.filters { margin-top: 1rem; }
+.filters[hidden] { display: none; }
+.filter-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem 1rem; }
+.filter-row label { display: flex; flex-direction: column; gap: .25rem; font-size: .8rem; font-weight: 700; color: var(--muted); }
+.filter-row select {
+  font: inherit; font-size: .95rem; font-weight: 700; color: var(--text);
+  padding: .5rem 2rem .5rem .8rem; border: 0; border-radius: 8px; background: var(--panel-2);
+  max-width: 14rem;
+}
+.filter-row .spot-arrow { margin-bottom: .2rem; }
+.btn-sm { padding: .55rem 1.1rem; font-size: .9rem; }
+.btn:disabled { opacity: .6; cursor: progress; }
+.letters { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .9rem; }
+.letters button {
+  min-width: 2.1rem; padding: .3rem .5rem; border: 0; border-radius: 6px;
+  background: var(--panel-2); font-weight: 800; font-size: .85rem;
+}
+.letters button:hover { background: #3a3442; }
+.letters button[aria-pressed="true"] { background: var(--red); color: #fff; }
+.menu-random {
+  margin-top: .75rem; padding: .7rem 0; border: 0; background: none; text-align: left;
+  font-weight: 800; color: var(--red-soft);
+}
+.related h3, .recs h3 { font-size: 1rem; margin: 1.5rem 0 .5rem; }
+.related ul { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.chip-link {
+  padding: .35rem .75rem; border: 0; border-radius: 8px; background: var(--panel-2);
+  font-weight: 700; font-size: .85rem; text-align: left;
+}
+.chip-link span { color: var(--red-soft); margin-right: .2rem; }
+.chip-link:hover { background: #3a3442; }
+.rec-row {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 6.5rem; gap: .7rem;
+  overflow-x: auto; padding-bottom: .5rem;
+}
+.rec { padding: 0; border: 0; background: none; text-align: left; }
+.rec img { width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: 6px; background: var(--panel-2); }
+.rec:hover img { outline: 2px solid var(--red); }
+.rec span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .78rem; font-weight: 700; line-height: 1.25; margin-top: .3rem; }
+@media (max-width: 720px) {
+  .filter-row label { flex: 1 1 45%; }
+  .filter-row select { max-width: none; width: 100%; }
+}
