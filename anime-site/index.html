@@ -54,6 +54,7 @@
     <a href="#browse" data-go="season">This season</a>
     <a href="#browse" data-go="top">Top rated</a>
     <a href="#browse" data-go="popular">Most popular</a>
+    <a href="#browse" data-go="gems">Hidden gems</a>
     <a href="#browse" data-go="soon">Coming soon</a>
     <a href="#browse" data-go="catalog">All anime</a>
     <a href="#browse" data-go="archive">Season archive</a>
@@ -135,11 +136,25 @@
         <button role="tab" data-view="season" aria-selected="true">This season</button>
         <button role="tab" data-view="top" aria-selected="false">Top rated</button>
         <button role="tab" data-view="popular" aria-selected="false">Most popular</button>
+        <button role="tab" data-view="gems" aria-selected="false">Hidden gems</button>
         <button role="tab" data-view="soon" aria-selected="false">Coming soon</button>
         <button role="tab" data-view="catalog" aria-selected="false">All anime</button>
         <button role="tab" data-view="archive" aria-selected="false">Season archive</button>
         <button role="tab" data-view="watchlist" aria-selected="false">My watchlist <span id="wl-count" class="count">0</span></button>
       </nav>
+      <div class="filters" id="gems-filters" hidden>
+        <div class="filter-row">
+          <div class="seg" id="gem-kind" role="group" aria-label="Kind">
+            <button type="button" data-kind="all" aria-pressed="true">All</button>
+            <button type="button" data-kind="series" aria-pressed="false">Series</button>
+            <button type="button" data-kind="movies" aria-pressed="false">Movies</button>
+          </div>
+          <label>Genre
+            <select id="gem-genre"><option value="">Any genre</option></select>
+          </label>
+          <button type="button" class="btn btn-ghost btn-sm" id="gem-shuffle">Shuffle picks</button>
+        </div>
+      </div>
       <div class="filters" id="catalog-filters" hidden>
         <div class="filter-row">
           <label>Sort by

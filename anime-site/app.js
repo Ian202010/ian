@@ -424,6 +424,8 @@ async function loadView(reset = true) {
   els.soon.hidden = v !== "soon";
   els.tracker.hidden = v !== "watchlist";
   els.grid.hidden = v === "soon" || v === "watchlist";
+  $("gems-filters").hidden = v !== "gems";
+  if (v === "gems") return loadGems(reset);
   if (v === "soon") {
     state.req++;
     els.more.hidden = true;
@@ -633,7 +635,10 @@ els.tabs.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-view]");
   if (b) { state.query = ""; setView(b.dataset.view); }
 });
-els.more.addEventListener("click", () => { state.page += 1; loadView(false); });
+els.more.addEventListener("click", () => {
+  if (state.view === "gems") { gems.page += 1; return loadGems(false); }
+  state.page += 1; loadView(false);
+});
 els.form.addEventListener("submit", (e) => {
   e.preventDefault();
   const q = els.input.value.trim();
@@ -1076,9 +1081,12 @@ function renderSpotlight(items) {
         <img class="spot-img${a.banner ? " is-banner" : ""}" ${imgAttrs(a, displayTitle(a), a.banner)} alt="" ${i > 1 ? 'loading="lazy"' : ""}>
       </button>
       <div class="spot-info">
+        <button class="spot-portrait" data-detail="${esc(a.mal_id)}" tabindex="-1" aria-hidden="true"><img ${imgAttrs(a)} alt="" ${i > 1 ? 'loading="lazy"' : ""}></button>
+        <div class="spot-text">
         <p class="spot-meta"><b>#${i + 1} trending</b>${a.score ? `<span class="star">★ ${fmtScore(a)}</span>` : ""}<span>${esc([a.type, a.episodes ? `${a.episodes} eps` : "Airing"].filter(Boolean).join(", "))}</span></p>
         <h3 class="spot-title">${esc(displayTitle(a))}</h3>
         <p class="spot-genres">${esc((a.genres || []).slice(0, 3).map((g) => g.name).join(", "))}</p>
+        </div>
         <div class="spot-actions">
           ${hasTrailer(a)
             ? `<button class="btn btn-red btn-sm" data-trailer="${esc(a.mal_id)}">${PLAY} Watch trailer</button>
@@ -1285,6 +1293,70 @@ els.soonList.addEventListener("click", (e) => {
   const o = e.target.closest(".soon-open");
   if (o) openDetail(idOf(o.dataset.id));
 });
+
+/* ---------- Hidden gems: rated highly, watched by few ---------- */
+// AniList "popularity" is how many people have a show on their list. Big hits reach hundreds of
+// thousands; a gem here scores above 77/100 with 2,000 to 40,000 people (enough votes to trust).
+const Q_GEMS = `query ($page: Int, $formats: [MediaFormat], $genre: String) { Page(page: $page, perPage: 24) { pageInfo { hasNextPage }
+  media(type: ANIME, isAdult: false, averageScore_greater: 77, popularity_greater: 2000, popularity_lesser: 40000,
+    format_in: $formats, genre: $genre, sort: [SCORE_DESC]) { ${MEDIA_FIELDS} } } }`;
+const GEM_FORMATS = { all: ["TV", "TV_SHORT", "MOVIE", "OVA", "ONA", "SPECIAL"], series: ["TV", "TV_SHORT", "ONA"], movies: ["MOVIE"] };
+const gems = { kind: "all", genre: "", page: 1, shuffle: false };
+const short = (n) => (n >= 1000 ? `${Math.round(n / 100) / 10}k`.replace(".0k", "k") : String(n));
+function gemCard(a) {
+  return { ...a, metaOverride: [`Rated ${fmtScore(a)}`, a.popularity ? `on only ${short(a.popularity)} lists` : null, a.type].filter(Boolean).join(", ") };
+}
+async function loadGems(reset = true) {
+  const req = ++state.req;
+  if (reset) { gems.page = gems.shuffle ? 1 + Math.floor(Math.random() * 5) : 1; els.grid.innerHTML = skeletons(); }
+  els.grid.setAttribute("aria-busy", "true");
+  els.more.hidden = true;
+  els.status.textContent = "";
+  try {
+    let list, hasNext;
+    try {
+      const d = await anilist(Q_GEMS, { page: gems.page, formats: GEM_FORMATS[gems.kind], genre: gems.genre || null });
+      list = d.Page.media.filter((m) => !m.isAdult).map(fromAni);
+      hasNext = d.Page.pageInfo.hasNextPage;
+    } catch {
+      // Backup: MyAnimeList shows scored 7.8+ with the fewest members first (skipping the very obscure).
+      const type = gems.kind === "movies" ? "&type=movie" : gems.kind === "series" ? "&type=tv" : "";
+      const json = await api(`${API}/anime?sfw&min_score=7.8&order_by=members&sort=asc${type}&limit=24&page=${gems.page + 2}`);
+      list = uniq(json.data).map((a) => ({ ...a, popularity: a.members }));
+      hasNext = json.pagination?.has_next_page;
+    }
+    if (req !== state.req) return;
+    if (gems.shuffle) list.sort(() => Math.random() - 0.5);
+    if (reset) els.grid.innerHTML = "";
+    if (!list.length && reset) {
+      els.grid.innerHTML = `<div class="empty-state"><h3>No gems with these filters</h3><p>Try another genre or "All".</p></div>`;
+    } else appendCards(list.map(gemCard));
+    els.status.textContent = "Highly rated anime that most fans haven't found yet.";
+    els.more.hidden = !hasNext;
+  } catch (err) {
+    if (req !== state.req) return;
+    if (reset) els.grid.innerHTML = "";
+    failure(els.status, "Hidden gems didn't load.", () => loadGems(reset), err);
+  } finally {
+    if (req === state.req) { els.more.disabled = false; els.grid.removeAttribute("aria-busy"); }
+  }
+}
+async function buildGems() {
+  $("gem-kind").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-kind]");
+    if (!b) return;
+    gems.kind = b.dataset.kind;
+    $("gem-kind").querySelectorAll("[data-kind]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    gems.shuffle = false;
+    loadGems(true);
+  });
+  $("gem-genre").addEventListener("change", (e) => { gems.genre = e.target.value; gems.shuffle = false; loadGems(true); });
+  $("gem-shuffle").addEventListener("click", () => { gems.shuffle = true; loadGems(true); });
+  try {
+    const lists = await loadTagList();
+    $("gem-genre").insertAdjacentHTML("beforeend", [...lists.genres].sort().map((g) => `<option>${esc(g)}</option>`).join(""));
+  } catch {}
+}
 
 /* ---------- All anime (A–Z catalog) ---------- */
 // The whole MyAnimeList database (tens of thousands of titles) through /anime with filters.
@@ -1866,6 +1938,9 @@ $("trend-prev").addEventListener("click", () => els.trend.scrollBy({ left: -els.
 $("trend-next").addEventListener("click", () => els.trend.scrollBy({ left: els.trend.clientWidth * 0.8, behavior: reduceMotion ? "auto" : "smooth" }));
 buildCatalog();
 buildArchive();
+let gemsBuilt = false;
+els.tabs.addEventListener("click", (e) => { if (!gemsBuilt && e.target.closest('[data-view="gems"]')) { gemsBuilt = true; buildGems(); } });
+els.menu.addEventListener("click", (e) => { if (!gemsBuilt && e.target.closest('[data-go="gems"]')) { gemsBuilt = true; buildGems(); } });
 saveWL();
 loadHome();
 buildDays();

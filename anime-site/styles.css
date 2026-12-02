@@ -631,3 +631,17 @@ details.t-group[open] > summary { margin-bottom: .6rem; }
   .find .mem-form textarea { min-height: 6rem; }
   .find-art { opacity: .22; }
 }
+
+/* ---------- Hidden gems filters ---------- */
+.seg { display: inline-flex; padding: .25rem; gap: .25rem; border-radius: 999px; background: var(--panel-2); align-self: flex-end; }
+.seg button { min-height: 36px; padding: 0 1rem; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-weight: 800; }
+.seg button:hover { color: var(--text); }
+.seg button[aria-pressed="true"] { background: var(--red); color: #fff; }
+@media (max-width: 720px), (pointer: coarse) { .seg button { min-height: 44px; } }
+
+/* ---------- Spotlight cards carry the anime's portrait poster ---------- */
+.spot-info { display: grid; grid-template-columns: 4.6rem 1fr; column-gap: .9rem; align-items: start; }
+.spot-portrait { padding: 0; border: 0; background: none; margin-top: -2.6rem; border-radius: 8px; overflow: hidden; box-shadow: 0 8px 20px rgba(0, 0, 0, .55), 0 0 0 3px var(--panel); }
+.spot-portrait img { display: block; width: 100%; aspect-ratio: 2/3; object-fit: cover; background: var(--panel-2); }
+.spot-text { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
+.spot-info .spot-actions { grid-column: 1 / -1; }
