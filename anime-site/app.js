@@ -798,7 +798,7 @@ els.dBody.addEventListener("click", (e) => {
 /* ---------- Spotlight + Trending (AniList trending, Jikan as backup) ---------- */
 const PLAY = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z" fill="currentColor"/></svg>`;
 const Q_TRENDING = `query { Page(perPage: 20) { media(type: ANIME, sort: TRENDING_DESC, isAdult: false) { ${MEDIA_FIELDS} } } }`;
-const spot = { items: [], i: 0, timer: null };
+const spot = { items: [], i: 0, timer: null, paused: false };
 async function loadHome() {
   els.trend.innerHTML = Array.from({ length: 6 }, () => `<div class="trend"><img alt=""></div>`).join("");
   try {
@@ -835,7 +835,10 @@ function renderSpotlight(items) {
   spot.items = items;
   els.slides.innerHTML = items.map((a, i) => `
     <article class="spot-slide${i === 0 ? " is-active" : ""}" aria-roledescription="slide" aria-label="${i + 1} of ${items.length}">
-      <img class="spot-bg${a.banner ? " is-banner" : ""}" ${imgAttrs(a, displayTitle(a), a.banner)} alt="" ${i ? 'loading="lazy"' : ""}>
+      <picture>
+        ${a.banner && poster(a) ? `<source media="(max-width: 720px)" srcset="${esc(poster(a))}">` : ""}
+        <img class="spot-bg${a.banner ? " is-banner" : ""}" ${imgAttrs(a, displayTitle(a), a.banner)} alt="" ${i ? 'loading="lazy"' : ""}>
+      </picture>
       <img class="spot-poster" ${imgAttrs(a)} alt="" ${i ? 'loading="lazy"' : ""}>
       <div class="spot-text">
         <p class="spot-rank">#${i + 1} Spotlight</p>
@@ -844,13 +847,14 @@ function renderSpotlight(items) {
         <p class="spot-syn">${esc(a.synopsis || "")}</p>
         <div class="spot-actions">
           <button class="btn btn-red" data-trailer="${esc(a.mal_id)}">${PLAY} Watch trailer</button>
-          <button class="btn btn-ghost" data-detail="${esc(a.mal_id)}">Detail ›</button>
+          <button class="btn btn-ghost" data-detail="${esc(a.mal_id)}">See details</button>
         </div>
       </div>
     </article>`).join("");
   els.dots.innerHTML = items.map((a, i) => `<button aria-label="Show spotlight ${i + 1}: ${esc(displayTitle(a))}" aria-current="${i === 0}"></button>`).join("");
   els.spotControls.hidden = items.length < 2;
   spot.i = 0;
+  $("spot-count").textContent = `1 / ${items.length}`;
   startAuto();
 }
 function renderTrending(list) {
@@ -866,11 +870,23 @@ function showSlide(n) {
   spot.i = (n + spot.items.length) % spot.items.length;
   els.slides.querySelectorAll(".spot-slide").forEach((s, i) => s.classList.toggle("is-active", i === spot.i));
   els.dots.querySelectorAll("button").forEach((d, i) => d.setAttribute("aria-current", i === spot.i));
+  $("spot-count").textContent = `${spot.i + 1} / ${spot.items.length}`;
 }
+// Auto-rotation can always be paused (moving content needs a stop button); it never starts under reduced motion.
 function startAuto() {
   clearInterval(spot.timer);
-  if (!reduceMotion) spot.timer = setInterval(() => showSlide(spot.i + 1), 7000);
+  if (!reduceMotion && !spot.paused) spot.timer = setInterval(() => showSlide(spot.i + 1), 7000);
 }
+function setPaused(paused) {
+  spot.paused = paused;
+  const b = $("spot-pause");
+  b.setAttribute("aria-pressed", paused);
+  b.setAttribute("aria-label", paused ? "Play the spotlight" : "Pause the spotlight");
+  b.classList.toggle("is-paused", paused);
+  if (paused) clearInterval(spot.timer); else startAuto();
+}
+$("spot-pause").addEventListener("click", () => setPaused(!spot.paused));
+if (reduceMotion) setPaused(true);
 $("spot-prev").addEventListener("click", () => { showSlide(spot.i - 1); startAuto(); });
 $("spot-next").addEventListener("click", () => { showSlide(spot.i + 1); startAuto(); });
 els.dots.addEventListener("click", (e) => {
@@ -1330,6 +1346,11 @@ function useAniListCover(img) {
 document.addEventListener("error", (e) => {
   const img = e.target;
   if (!(img instanceof HTMLImageElement) || img.dataset.title === undefined) return;
+  // a <picture>'s phone version failed: drop it so the backups below take effect
+  if (img.parentElement?.tagName === "PICTURE" && img.parentElement.querySelector("source")) {
+    img.parentElement.querySelectorAll("source").forEach((x) => x.remove());
+    return;
+  }
   const rest = (img.dataset.altSrc || "").split(" ").filter(Boolean);
   if (rest.length) {
     img.dataset.altSrc = rest.slice(1).join(" ");

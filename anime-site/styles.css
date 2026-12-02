@@ -83,7 +83,7 @@ svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-wi
     linear-gradient(to right, rgba(18, 16, 22, .9) 0%, rgba(18, 16, 22, 0) 65%);
 }
 .spot-poster {
-  display: none; position: absolute; z-index: 1; right: var(--gutter); top: 50%; transform: translateY(-50%) rotate(2deg);
+  display: none; position: absolute; z-index: 1; right: var(--gutter); top: 50%; transform: translateY(-50%);
   width: clamp(12rem, 20vw, 16rem); aspect-ratio: 2/3; object-fit: cover; border-radius: 10px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, .55), 0 0 0 3px var(--red);
 }
@@ -164,7 +164,7 @@ svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-wi
 }
 .days button:hover { background: #3a3442; }
 .days button[aria-selected="true"] { background: var(--red); color: #fff; }
-.days .jp { font-weight: 500; opacity: .7; margin-left: .3rem; }
+.days .jp { font-weight: 400; opacity: .7; margin-left: .3rem; }
 .strip {
   display: grid; grid-auto-flow: column; grid-auto-columns: 8.5rem; gap: 1rem;
   overflow-x: auto; padding-bottom: .75rem; min-height: 14rem; scroll-snap-type: x proximity;
@@ -392,14 +392,14 @@ dialog[open] { animation: pop .18s ease-out; }
   border: 1px solid #4a2228;
 }
 .memory h2 { margin: 0 0 .3rem; font-family: var(--display); font-weight: 400; font-size: clamp(1.4rem, 3.5vw, 2rem); }
-.mem-lead { margin: 0 0 1rem; color: #d8d2da; max-width: 65ch; }
+.mem-lead { display: block; margin: 0 0 1rem; color: #d8d2da; max-width: 65ch; }
 .mem-form { display: flex; gap: .6rem; align-items: stretch; }
 .mem-form textarea {
   flex: 1; min-width: 0; font: inherit; font-size: 1rem; color: var(--text);
   padding: .8rem 1rem; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); resize: vertical; min-height: 3.4rem;
 }
 .mem-form textarea:focus { border-color: var(--red); outline: none; }
-.mem-form .btn { flex: 0 0 auto; align-self: stretch; justify-content: center; }
+.mem-form .btn { flex: 0 0 auto; align-self: flex-end; justify-content: center; }
 .mem-examples { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .8rem; color: var(--muted); font-size: .85rem; }
 .mem-examples button {
   border: 0; border-radius: 999px; padding: .3rem .8rem; background: var(--panel-2); color: var(--text); font-size: .82rem; font-weight: 700;
@@ -497,4 +497,36 @@ dialog[open] { animation: pop .18s ease-out; }
 @media (max-width: 640px) {
   .ep-list.thumbs li { grid-template-columns: 6rem 1fr; }
   .ep-no.has-thumb img, .ep-list.thumbs .ep-no:not(.has-thumb) { width: 6rem; }
+}
+
+/* ---------- Accessibility pass (checked with the taste-skill checker) ---------- */
+.skip-link {
+  position: absolute; left: .75rem; top: -4rem; z-index: 50; padding: .7rem 1rem; border-radius: 8px;
+  background: var(--red); color: #fff; font-weight: 800; text-decoration: none;
+}
+.skip-link:focus { top: .75rem; }
+/* Rows that scroll sideways clip outlines drawn outside the button, so draw them inside. */
+.days button:focus-visible, .tabs button:focus-visible, .soon-modes button:focus-visible, .d-tabs button:focus-visible,
+.letters button:focus-visible, .trend:focus-visible, .slot:focus-visible, .rec:focus-visible {
+  outline: 3px solid var(--red-hot); outline-offset: -3px;
+}
+.spot-count { display: none; font-weight: 800; font-size: .85rem; color: #d8d2da; min-width: 3rem; text-align: center; }
+.spot-pause { display: grid; place-items: center; margin-left: auto; }
+.spot-pause svg { width: 1rem; height: 1rem; }
+.spot-pause .i-play, .spot-pause.is-paused .i-pause { display: none; }
+.spot-pause.is-paused .i-play { display: block; }
+/* Phones and touch screens: every control at least 44px tall, so thumbs hit the right one. */
+@media (max-width: 720px), (pointer: coarse) {
+  .logo { display: inline-flex; align-items: center; min-height: 44px; }
+  .spot-arrow, .save, .close { width: 44px; height: 44px; }
+  .spot-dots { display: none; }
+  .spot-count { display: block; }
+  .days button, .tabs button, .soon-modes button, .d-tabs button, .letters button, .mem-examples button,
+  .links a, .where a, .chip-link, .btn-sm, .filter-row select, .ep-toggle { min-height: 44px; }
+  .letters button { min-width: 44px; }
+  .links a, .where a, .mem-examples button { display: inline-flex; align-items: center; }
+  .mem-examples { gap: .6rem; }
+}
+@media (max-width: 720px) {
+  .mem-form .btn { align-self: stretch; }
 }

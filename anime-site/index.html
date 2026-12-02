@@ -16,10 +16,11 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
     <button class="icon-btn" id="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="menu">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
@@ -57,7 +58,8 @@
     <a href="#browse" data-go="watchlist">My watchlist</a>
   </nav>
 
-  <main>
+  <main id="main">
+    <h1 class="visually-hidden">Ianime: anime guide with the weekly schedule, what's coming soon, every anime A–Z and your watchlist</h1>
     <section class="spotlight" id="spotlight" aria-roledescription="carousel" aria-label="Spotlight">
       <div class="spot-slides" id="spot-slides" aria-live="polite">
         <div class="spot-slide is-active spot-loading"><div class="spot-text"><p class="spot-rank">Loading spotlight…</p></div></div>
@@ -66,14 +68,18 @@
         <button class="spot-arrow" id="spot-prev" aria-label="Previous spotlight">‹</button>
         <div class="spot-dots" id="spot-dots"></div>
         <button class="spot-arrow" id="spot-next" aria-label="Next spotlight">›</button>
+        <span class="spot-count" id="spot-count" aria-hidden="true"></span>
+        <button class="spot-arrow spot-pause" id="spot-pause" aria-label="Pause the spotlight" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="i-pause"><path d="M9 6v12M15 6v12"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="i-play"><path d="m8 5 11 7-11 7z" fill="currentColor"/></svg>
+        </button>
       </div>
     </section>
 
     <section class="memory" id="memory" aria-labelledby="mem-title">
       <h2 id="mem-title">Can't remember the name?</h2>
-      <p class="mem-lead">Describe what you remember: the story, a character, how it looked, roughly when you saw it. English or Spanish both work.</p>
+      <label class="mem-lead" for="mem-input">Describe what you remember: the story, a character, how it looked, roughly when you saw it. English or Spanish both work.</label>
       <form class="mem-form" id="mem-form" role="search">
-        <label class="visually-hidden" for="mem-input">Describe the anime you remember</label>
         <textarea id="mem-input" rows="2" maxlength="800" placeholder="e.g. a boy whose body stretches like rubber sails with pirates looking for a treasure"></textarea>
         <button class="btn btn-red" type="submit">Find it</button>
       </form>
@@ -194,10 +200,10 @@
         </div>
         <p class="note">Countdowns and times are in your own time zone.</p>
         <div id="soon-list" aria-live="polite"></div>
-        <div class="more-wrap"><button class="btn btn-ghost" id="soon-more" hidden>Load more</button></div>
+        <div class="more-wrap"><button class="btn btn-ghost" id="soon-more" hidden>Show more anime</button></div>
       </div>
       <div class="grid" id="grid"></div>
-      <div class="more-wrap"><button class="btn btn-ghost" id="more" hidden>Load more</button></div>
+      <div class="more-wrap"><button class="btn btn-ghost" id="more" hidden>Show more anime</button></div>
     </section>
   </main>
 
