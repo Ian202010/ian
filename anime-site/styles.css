@@ -237,7 +237,7 @@ dialog[open] { animation: pop .18s ease-out; }
 .trailer { margin-top: 0; aspect-ratio: 16/9; width: 100%; border: 0; border-radius: 8px; background: #000; }
 
 .footer { padding: 2rem var(--gutter) 2.5rem; margin-top: 2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; }
-.footer p { max-width: 75ch; margin: 0; }
+.footer p { max-width: 75ch; margin: 0 0 .6rem; }
 
 /* ---------- Responsive ---------- */
 @media (min-width: 900px) {

@@ -127,8 +127,41 @@ function fromAni(m) {
 }
 
 /* ---------- Watchlist (localStorage) with progress, score and notes ---------- */
+// Watchlist entries come from this browser or from imported files, so every field is checked
+// and given a safe type before it can reach the page (a crafted file must not inject code).
+const WL_LISTS = ["watching", "plan", "paused", "done", "dropped"];
+function cleanEntry(key, v) {
+  if (!v || typeof v !== "object") return null;
+  const id = String(v.mal_id ?? key);
+  if (!/^(\d{1,9}|ani-\d{1,9})$/.test(id) || String(key) !== id) return null;
+  const text = (t, n) => (typeof t === "string" ? t.slice(0, n) : "");
+  const num = (x, max) => { const n = Number(x); return x !== null && x !== "" && Number.isFinite(n) && n >= 0 && n <= max ? n : null; };
+  const title = text(v.title, 300).trim();
+  if (!title) return null;
+  const episodes = num(v.episodes, 100000);
+  const myScore = num(v.myScore, 10);
+  return {
+    mal_id: idOf(id), title,
+    image: typeof v.image === "string" && /^https:\/\//.test(v.image) ? v.image.slice(0, 500) : "",
+    score: num(v.score, 10), episodes: episodes === null ? null : Math.floor(episodes),
+    type: text(v.type, 30), year: num(v.year, 3000),
+    list: WL_LISTS.includes(v.list) ? v.list : "plan",
+    progress: Math.floor(num(v.progress, 100000) || 0),
+    myScore: myScore >= 1 ? String(Math.round(myScore)) : "",
+    notes: text(v.notes, 500), added: num(v.added, 1e14) || Date.now(),
+  };
+}
+function cleanWatchlist(obj) {
+  const out = {};
+  if (!obj || typeof obj !== "object") return out;
+  for (const [k, v] of Object.entries(obj)) {
+    const e = cleanEntry(k, v);
+    if (e) out[String(e.mal_id)] = e;
+  }
+  return out;
+}
 function loadWL() {
-  try { return JSON.parse(localStorage.getItem(WL_KEY)) || {}; } catch { return {}; }
+  try { return cleanWatchlist(JSON.parse(localStorage.getItem(WL_KEY))); } catch { return {}; }
 }
 let watchlist = loadWL();
 function saveWL() {
@@ -180,6 +213,7 @@ function imgAttrs(a, title = displayTitle(a), first = null) {
   return `src="${esc(src || placeholderImg(title))}" data-alt-src="${esc(rest.join(" "))}" data-mal="${mal}" data-title="${esc(title)}"${src ? "" : ' data-need-cover="1"'}`;
 }
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const safeUrl = (u) => (typeof u === "string" && /^https?:\/\//i.test(u) ? u : "#");
 const cap = (w) => (w ? w[0].toUpperCase() + w.slice(1) : "");
 const fmtScore = (a) => (a.score ? a.score.toFixed(a.ani_id ? 1 : 2) : "");
 function metaLine(a) {
@@ -353,7 +387,7 @@ async function loadView(reset = true) {
 }
 
 const listLabel = (l) => ({ plan: "Plan to watch", watching: "Watching", done: "Finished", paused: "Paused", dropped: "Dropped" }[l] || "Plan to watch");
-const LISTS = ["watching", "plan", "paused", "done", "dropped"];
+const LISTS = WL_LISTS;
 function renderWatchlist() {
   const items = Object.values(watchlist);
   els.more.hidden = true;
@@ -409,6 +443,7 @@ async function openDetail(id, autoplay = false) {
   try { history.replaceState(null, "", `#anime-${id}`); } catch {}
   try {
     const json = await api(`${API}/anime/${id}/full`);
+    if (json?.data?.mal_id !== id) throw new Error("unexpected answer"); // keep what we already show
     if (els.dialog.open && req === state.detailReq) {
       // keep the extras an AniList copy had (wide banner, exact next episode, trailer)
       const full = { ...json.data, banner: quick?.banner, next: quick?.next };
@@ -462,7 +497,7 @@ function summaryHTML(a) {
     ["Ver resumen en español", ytSearch(`${t} resumen anime`)],
   ];
   return `<div class="d-section links"><h3>Summary and recap</h3><ul>${links.map(([label, url]) =>
-    `<li><a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)}</a></li>`).join("")}</ul></div>`;
+    `<li><a href="${esc(safeUrl(url))}" target="_blank" rel="noopener">${esc(label)}</a></li>`).join("")}</ul></div>`;
 }
 
 function trackHTML(a, saved) {
@@ -531,7 +566,7 @@ function renderDetail(a, partial) {
           ${a.background ? `<details class="background"><summary>Background</summary><p>${esc(a.background)}</p></details>` : ""}
           <div class="d-actions">
             <button class="btn ${saved ? "btn-ghost" : "btn-red"}" id="d-save">${saved ? "Remove from watchlist" : "Add to watchlist"}</button>
-            ${a.url ? `<a class="btn btn-ghost" href="${esc(a.url)}" target="_blank" rel="noopener">${/anilist/.test(a.url) ? "AniList" : "MyAnimeList"}</a>` : ""}
+            ${a.url ? `<a class="btn btn-ghost" href="${esc(safeUrl(a.url))}" target="_blank" rel="noopener">${/anilist/.test(a.url) ? "AniList" : "MyAnimeList"}</a>` : ""}
           </div>
           ${trackHTML(a, saved)}
           <div class="d-section">
@@ -541,7 +576,7 @@ function renderDetail(a, partial) {
           <div class="d-section where">
             <h3>Where to watch</h3>
             ${a.streaming?.length
-              ? `<ul>${a.streaming.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a></li>`).join("")}</ul>`
+              ? `<ul>${a.streaming.map((x) => `<li><a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">${esc(x.name)}</a></li>`).join("")}</ul>`
               : `<p>${partial ? "Checking streaming services…" : "No official streaming links listed yet."}</p>`}
           </div>
           ${summaryHTML(a)}
@@ -695,7 +730,7 @@ async function loadPictures(a, panel, req) {
       return i.webp?.large_image_url || i.jpg?.large_image_url || i.jpg?.image_url;
     }).filter((u) => u && !PLACEHOLDER_RE.test(u));
     panel.innerHTML = pics.length
-      ? `<div class="pics">${pics.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Official artwork for ${esc(displayTitle(a))}" loading="lazy" data-title=""></a>`).join("")}</div>`
+      ? `<div class="pics">${pics.map((u) => `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Official artwork for ${esc(displayTitle(a))}" loading="lazy" data-title=""></a>`).join("")}</div>`
       : `<p class="note">No extra pictures for this title.</p>`;
   } catch (err) {
     if (req === state.detailReq) panel.innerHTML = `<p class="note">Couldn't load pictures (${esc(err.message)}).</p>`;
@@ -1131,13 +1166,13 @@ $("wl-import").addEventListener("change", async (e) => {
   if (!file) return;
   try {
     const data = JSON.parse(await file.text());
-    const items = data.items || data;
+    const items = cleanWatchlist(data.items || data);
     let added = 0;
     for (const [k, v] of Object.entries(items)) {
-      if (!v || typeof v !== "object" || !v.mal_id || !v.title) continue;
       if (!watchlist[k]) added++;
-      watchlist[k] = { ...watchlist[k], ...v };
+      watchlist[k] = v;
     }
+    if (!Object.keys(items).length) throw new Error("empty");
     saveWL();
     renderWatchlist();
     els.status.textContent = `Imported ${added} new anime. Your list now has ${Object.keys(watchlist).length}.`;
@@ -1415,7 +1450,7 @@ async function findFromMemory(text) {
     let html = "";
     if (groups.ai?.items?.length) {
       html += `<section class="soon-group"><h3>AI suggestions</h3><div class="soon-grid">${groups.ai.items.map((it) =>
-        soonCard(it.a, `<span class="conf conf-${it.confidence}">${cap(it.confidence)} match</span> ${esc(it.why)}`)).join("")}</div>
+        soonCard(it.a, `<span class="conf conf-${esc(it.confidence)}">${esc(cap(it.confidence))} match</span> ${esc(it.why)}`)).join("")}</div>
         ${groups.ai.follow_up ? `<p class="note">To narrow it down: ${esc(groups.ai.follow_up)}</p>` : ""}</section>`;
     } else if (groups.ai?.pending) {
       html += `<p class="note">Asking Claude with your key…</p>`;

@@ -6,6 +6,14 @@
   <meta name="theme-color" content="#121016">
   <title>Ianime — find your next anime</title>
   <meta name="description" content="Spotlight picks, trending shows, what's airing this week, and your own watchlist.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.jikan.moe https://graphql.anilist.co https://kitsu.io https://kitsu.app https://api.anthropic.com; frame-src https://www.youtube-nocookie.com https://www.dailymotion.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Ianime — find your next anime">
+  <meta property="og:description" content="What's airing, what's coming soon, every anime A–Z, and a search for the show you can't remember the name of.">
+  <meta property="og:image" content="og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -195,6 +203,7 @@
 
   <footer class="footer">
     <p>Anime info from <a href="https://jikan.moe" target="_blank" rel="noopener">Jikan</a> (MyAnimeList data) and <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Ianime doesn't host videos; "Where to watch" links go to official streaming services. Your watchlist is saved in this browser only.</p>
+    <p><strong>Privacy:</strong> Ianime has no accounts, ads or tracking. Your watchlist and, if you add one, your Claude API key are stored only in this browser. Searches go directly from your browser to the anime databases (and to Anthropic when you use AI with your key).</p>
   </footer>
 
   <dialog id="detail" aria-labelledby="d-title">
