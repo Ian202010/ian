@@ -474,3 +474,27 @@ dialog[open] { animation: pop .18s ease-out; }
   border: 1px solid var(--line); border-radius: 8px; padding: .5rem .7rem;
 }
 .ai-key .btn-ghost { background: #3d3746; }
+
+/* ---------- Related anime with posters, episode thumbnails ---------- */
+.related ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .5rem; }
+.rel-card {
+  display: grid; grid-template-columns: 3rem 1fr; gap: .6rem; align-items: center; width: 100%;
+  padding: .4rem; border: 0; border-radius: 8px; background: var(--panel-2); text-align: left; font-weight: 700; font-size: .85rem;
+}
+.rel-card:hover { background: #3a3442; }
+.rel-card img { width: 3rem; height: 4.3rem; object-fit: cover; border-radius: 5px; background: var(--bg); }
+.rel-card em { display: block; font-style: normal; font-size: .75rem; color: var(--red-soft); }
+.ep-list.thumbs li { grid-template-columns: 7.5rem 1fr auto; }
+.ep-list.thumbs .ep-no:not(.has-thumb) {
+  display: grid; place-items: center; width: 7.5rem; aspect-ratio: 16/9; border-radius: 6px; background: var(--panel-2);
+}
+.ep-no.has-thumb { position: relative; display: block; }
+.ep-no.has-thumb img { display: block; width: 7.5rem; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; }
+.ep-no.has-thumb b {
+  position: absolute; left: .3rem; bottom: .3rem; padding: 0 .35rem; border-radius: 4px;
+  background: rgba(0, 0, 0, .75); color: #fff; font-family: var(--body); font-size: .75rem;
+}
+@media (max-width: 640px) {
+  .ep-list.thumbs li { grid-template-columns: 6rem 1fr; }
+  .ep-no.has-thumb img, .ep-list.thumbs .ep-no:not(.has-thumb) { width: 6rem; }
+}

@@ -164,7 +164,7 @@ function saveFromButton(btn) {
 /* ---------- Helpers ---------- */
 const displayTitle = (a) => a.title_english || a.title;
 // MyAnimeList serves a "?" picture or a site icon when a show has no art; treat those as missing.
-const PLACEHOLDER_RE = /questionmark|qm_50|apple-touch-icon|\/na(_series)?\.(gif|png|jpe?g)/i;
+const PLACEHOLDER_RE = /questionmark|qm_50|apple-touch-icon|\/na(_series)?\.(gif|png|jpe?g)|\/default\.(jpg|png)$/i;
 function imgSources(a) {
   const i = a.images || {};
   const list = [a.image, i.webp?.large_image_url, i.jpg?.large_image_url, i.webp?.image_url, i.jpg?.image_url, i.jpg?.small_image_url];
@@ -594,6 +594,7 @@ async function loadEpisodes(a, panel, req, page = 1) {
         </div>
         <ol class="ep-list" id="ep-list"></ol>
         <div class="more-wrap"><button class="btn btn-ghost btn-sm" id="ep-more" hidden>Load more episodes</button></div>`;
+      loadEpisodeThumbs(a, panel, req);
       $("ep-hide-filler").addEventListener("change", (e) => panel.classList.toggle("hide-filler", e.target.checked));
       $("ep-more").addEventListener("click", () => loadEpisodes(a, panel, req, +$("ep-more").dataset.next));
     }
@@ -601,11 +602,12 @@ async function loadEpisodes(a, panel, req, page = 1) {
       const tags = [ep.filler && `<span class="tag filler">Filler</span>`, ep.recap && `<span class="tag recap">Recap</span>`].filter(Boolean).join("");
       const date = ep.aired ? new Date(ep.aired).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "";
       return `<li class="${ep.filler || ep.recap ? "is-filler" : ""}">
-        <span class="ep-no">${ep.mal_id}</span>
+        <span class="ep-no" data-ep="${ep.mal_id}">${ep.mal_id}</span>
         <span class="ep-title">${esc(ep.title || `Episode ${ep.mal_id}`)}${ep.title_japanese ? `<small>${esc(ep.title_japanese)}</small>` : ""}</span>
         <span class="ep-meta">${tags}${date ? `<span>${esc(date)}</span>` : ""}${ep.score ? `<span>★ ${ep.score.toFixed(2)}</span>` : ""}</span>
       </li>`;
     }).join(""));
+    applyEpisodeThumbs(panel);
     const all = [...$("ep-list").children];
     const filler = all.filter((li) => li.classList.contains("is-filler")).length;
     $("ep-summary").textContent = `${all.length} episodes listed${filler ? `, ${filler} of them filler or recap` : ", no filler"}.`;
@@ -615,6 +617,33 @@ async function loadEpisodes(a, panel, req, page = 1) {
   } catch (err) {
     if (req === state.detailReq) panel.innerHTML = `<p class="note">Couldn't load episodes (${esc(err.message)}).</p>`;
   }
+}
+// Episode pictures from MyAnimeList's episode videos list; episodes without one keep their number.
+async function loadEpisodeThumbs(a, panel, req) {
+  const thumbs = {};
+  try {
+    for (let page = 1; page <= 4; page++) {
+      const json = await api(`${API}/anime/${a.mal_id}/videos/episodes?page=${page}`);
+      for (const v of json.data || []) {
+        const u = v.images?.jpg?.image_url;
+        if (u && !PLACEHOLDER_RE.test(u)) thumbs[v.mal_id] = u;
+      }
+      if (!json.pagination?.has_next_page) break;
+    }
+  } catch {}
+  if (req !== state.detailReq) return;
+  panel.dataset.thumbs = JSON.stringify(thumbs);
+  applyEpisodeThumbs(panel);
+}
+function applyEpisodeThumbs(panel) {
+  const thumbs = JSON.parse(panel.dataset.thumbs || "{}");
+  if (Object.keys(thumbs).length) panel.querySelector(".ep-list")?.classList.add("thumbs");
+  panel.querySelectorAll(".ep-no[data-ep]:not(.has-thumb)").forEach((el) => {
+    const u = thumbs[el.dataset.ep];
+    if (!u) return;
+    el.classList.add("has-thumb");
+    el.innerHTML = `<img src="${esc(u)}" alt="" loading="lazy" data-title=""><b>${el.dataset.ep}</b>`;
+  });
 }
 async function loadCharacters(a, panel, req) {
   panel.innerHTML = `<p class="note">Loading characters…</p>`;
@@ -707,7 +736,10 @@ function relationsHTML(a) {
     .filter((r) => r.entries.length);
   if (!rel.length) return "";
   return `<div class="d-section related"><h3>Related anime</h3><ul>${rel.map((r) => r.entries.map((e) =>
-    `<li><button class="chip-link" data-open="${e.mal_id}"><span>${esc(r.relation)}</span> ${esc(e.name)}</button></li>`).join("")).join("")}</ul></div>`;
+    `<li><button class="rel-card" data-open="${e.mal_id}">
+      <img ${imgAttrs({ mal_id: e.mal_id }, e.name)} alt="" loading="lazy">
+      <span><em>${esc(r.relation)}</em>${esc(e.name)}</span>
+    </button></li>`).join("")).join("")}</ul></div>`;
 }
 async function loadRecs(id, req) {
   try {
@@ -1220,11 +1252,41 @@ async function flushCovers() {
   }
   if (coverWait.size) coverTimer = setTimeout(flushCovers, 300);
 }
+// Backup pictures, in order: AniList cover → MyAnimeList picture gallery → Kitsu poster.
+// The title card is only used when all of them have nothing.
+const coverSearch = new Map();
+function findCover(id) {
+  if (!coverSearch.has(id)) coverSearch.set(id, (async () => {
+    const ani = await coverFromAniList(id);
+    if (ani && !PLACEHOLDER_RE.test(ani)) return ani;
+    try {
+      const json = await api(`${API}/anime/${id}/pictures`);
+      const pic = (json.data || []).map((p) => {
+        const i = p.images || p;
+        return i.webp?.large_image_url || i.jpg?.large_image_url || i.jpg?.image_url;
+      }).find((u) => u && !PLACEHOLDER_RE.test(u));
+      if (pic) return pic;
+    } catch {}
+    try {
+      // Kitsu, a third anime database, matched by MyAnimeList id
+      const res = await fetch(`https://kitsu.io/api/edge/mappings?filter[externalSite]=myanimelist/anime&filter[externalId]=${id}&include=item`, { headers: { Accept: "application/vnd.api+json" } });
+      if (res.ok) {
+        const json = await res.json();
+        const item = (json.included || []).find((x) => x.type === "anime") || json.included?.[0];
+        const pi = item?.attributes?.posterImage;
+        const url = pi?.large || pi?.medium || pi?.original || pi?.small;
+        if (url && !PLACEHOLDER_RE.test(url)) return url;
+      }
+    } catch {}
+    return null;
+  })());
+  return coverSearch.get(id);
+}
 function useAniListCover(img) {
   const id = +img.dataset.mal;
   if (!id || img.dataset.triedAni) return false;
   img.dataset.triedAni = "1";
-  coverFromAniList(id).then((url) => {
+  findCover(id).then((url) => {
     if (url) img.src = url;
     else if (!img.src.startsWith("data:")) img.src = placeholderImg(img.dataset.title);
   });
@@ -1240,7 +1302,13 @@ document.addEventListener("error", (e) => {
     return;
   }
   if (useAniListCover(img)) return;
-  if (img.closest(".pics, .d-banner") || img.classList.contains("d-banner")) { img.closest("a")?.remove(); img.remove(); return; }
+  if (!img.dataset.title) {
+    // extras without a title (episode thumbnails, gallery pictures, banners): just hide them when broken
+    img.closest(".ep-no")?.classList.remove("has-thumb");
+    img.closest(".pics a")?.remove();
+    img.remove();
+    return;
+  }
   if (!img.src.startsWith("data:")) img.src = placeholderImg(img.dataset.title);
 }, true);
 // Shows with no picture at all on MyAnimeList: look for the AniList cover right away.
