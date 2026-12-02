@@ -37,6 +37,7 @@
 
   <nav class="menu" id="menu" hidden aria-label="Main">
     <a href="#spotlight">Spotlight</a>
+    <a href="#memory">Can't remember the name?</a>
     <a href="#trending">Trending</a>
     <a href="#onair">On air this week</a>
     <a href="#browse" data-go="season">This season</a>
@@ -58,6 +59,23 @@
         <div class="spot-dots" id="spot-dots"></div>
         <button class="spot-arrow" id="spot-next" aria-label="Next spotlight">›</button>
       </div>
+    </section>
+
+    <section class="memory" id="memory" aria-labelledby="mem-title">
+      <h2 id="mem-title">Can't remember the name?</h2>
+      <p class="mem-lead">Describe what you remember: the story, a character, how it looked, roughly when you saw it. English or Spanish both work.</p>
+      <form class="mem-form" id="mem-form" role="search">
+        <label class="visually-hidden" for="mem-input">Describe the anime you remember</label>
+        <textarea id="mem-input" rows="2" maxlength="800" placeholder="e.g. a boy whose body stretches like rubber sails with pirates looking for a treasure"></textarea>
+        <button class="btn btn-red" type="submit">Find it</button>
+      </form>
+      <div class="mem-examples" id="mem-examples" aria-label="Example descriptions">
+        <span>Try:</span>
+        <button type="button">90s anime about bounty hunters in space</button>
+        <button type="button">girl swaps bodies with a boy from the countryside</button>
+        <button type="button">chico que reencarna como un slime en otro mundo</button>
+      </div>
+      <div id="mem-results" class="mem-results" aria-live="polite" hidden></div>
     </section>
 
     <section class="block" id="trending" aria-labelledby="trending-title">

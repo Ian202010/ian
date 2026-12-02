@@ -163,7 +163,22 @@ function saveFromButton(btn) {
 
 /* ---------- Helpers ---------- */
 const displayTitle = (a) => a.title_english || a.title;
-const poster = (a) => a.image || a.images?.webp?.large_image_url || a.images?.jpg?.large_image_url || "";
+// MyAnimeList serves a "?" picture or a site icon when a show has no art; treat those as missing.
+const PLACEHOLDER_RE = /questionmark|qm_50|apple-touch-icon|\/na(_series)?\.(gif|png|jpe?g)/i;
+function imgSources(a) {
+  const i = a.images || {};
+  const list = [a.image, i.webp?.large_image_url, i.jpg?.large_image_url, i.webp?.image_url, i.jpg?.image_url, i.jpg?.small_image_url];
+  return [...new Set(list.filter((u) => u && !PLACEHOLDER_RE.test(u)))];
+}
+const poster = (a) => imgSources(a)[0] || "";
+// Every picture carries its backups; the image error handler below walks through them.
+function imgAttrs(a, title = displayTitle(a), first = null) {
+  const sources = imgSources(a);
+  if (first) sources.unshift(first);
+  const [src, ...rest] = sources;
+  const mal = typeof a.mal_id === "number" ? a.mal_id : "";
+  return `src="${esc(src || placeholderImg(title))}" data-alt-src="${esc(rest.join(" "))}" data-mal="${mal}" data-title="${esc(title)}"${src ? "" : ' data-need-cover="1"'}`;
+}
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const cap = (w) => (w ? w[0].toUpperCase() + w.slice(1) : "");
 const fmtScore = (a) => (a.score ? a.score.toFixed(a.ani_id ? 1 : 2) : "");
@@ -253,7 +268,7 @@ async function selectDay(key) {
       return `
       <button class="slot" data-id="${a.mal_id}">
         <span class="time">${esc(t || "TBA")}</span>${cd}
-        <img src="${esc(poster(a))}" alt="" loading="lazy">
+        <img ${imgAttrs(a)} alt="" loading="lazy">
         <span class="name">${esc(displayTitle(a))}</span>
       </button>`;
     }).join("");
@@ -273,7 +288,7 @@ function cardHTML(a) {
     <article class="card">
       <button class="card-open" data-id="${esc(a.mal_id)}">
         <div class="poster">
-          <img src="${esc(poster(a))}" alt="" loading="lazy">
+          <img ${imgAttrs(a)} alt="" loading="lazy">
           ${a.score ? `<span class="score" aria-label="Score ${fmtScore(a)}">★ ${fmtScore(a)}</span>` : ""}
         </div>
         <h3>${esc(displayTitle(a))}</h3>
@@ -479,6 +494,7 @@ function renderDetail(a, partial) {
   const facts = [
     a.score && `<li class="hl">★ ${fmtScore(a)}</li>`,
     a.rank && `<li>Rank #${a.rank}</li>`,
+    a.popularity && !a.ani_id && `<li>Popularity #${a.popularity}</li>`,
     a.type && `<li>${esc(a.type)}</li>`,
     a.episodes && `<li>${a.episodes} episodes</li>`,
     a.status && `<li>${esc(a.status)}</li>`,
@@ -493,32 +509,50 @@ function renderDetail(a, partial) {
     ...[...(a.genres || []), ...(a.themes || []), ...(a.demographics || [])].map((g) => `<li>${esc(g.name)}</li>`),
   ].filter(Boolean).join("");
   const isMal = typeof a.mal_id === "number";
+  const synonyms = (a.title_synonyms || []).filter(Boolean).slice(0, 4);
+  const tabs = isMal && !partial
+    ? `<div class="d-tabs" role="tablist" aria-label="Anime details">
+        ${[["overview", "Overview"], ["episodes", "Episodes"], ["characters", "Characters"], ["music", "Music"], ["pictures", "Pictures"]]
+          .map(([k, t], i) => `<button role="tab" data-tab="${k}" aria-selected="${i === 0}">${t}</button>`).join("")}
+      </div>`
+    : "";
   els.dBody.innerHTML = `
+    ${a.banner ? `<img class="d-banner" src="${esc(a.banner)}" alt="" data-title="">` : ""}
     <div class="d-wrap">
-      <img src="${esc(poster(a))}" alt="Poster for ${esc(displayTitle(a))}">
+      <img class="d-poster" ${imgAttrs(a)} alt="Poster for ${esc(displayTitle(a))}">
       <div>
         <h2 id="d-title">${esc(displayTitle(a))}</h2>
         ${a.title_english && a.title !== a.title_english ? `<p class="d-alt">${esc(a.title)}${a.title_japanese ? `, ${esc(a.title_japanese)}` : ""}</p>` : `<p class="d-alt">${esc(a.title_japanese || "")}</p>`}
+        ${synonyms.length ? `<p class="d-alt small">Also known as ${synonyms.map(esc).join(", ")}</p>` : ""}
         <ul class="facts">${facts}</ul>
-        <p class="synopsis">${esc(a.synopsis || (partial ? "Loading synopsis…" : "No synopsis yet."))}</p>
-        <div class="d-actions">
-          <button class="btn ${saved ? "btn-ghost" : "btn-red"}" id="d-save">${saved ? "Remove from watchlist" : "Add to watchlist"}</button>
-          ${a.url ? `<a class="btn btn-ghost" href="${esc(a.url)}" target="_blank" rel="noopener">${/anilist/.test(a.url) ? "AniList" : "MyAnimeList"}</a>` : ""}
+        ${tabs}
+        <div class="d-panel" data-panel="overview">
+          <p class="synopsis">${esc(a.synopsis || (partial ? "Loading synopsis…" : "No synopsis yet."))}</p>
+          ${a.background ? `<details class="background"><summary>Background</summary><p>${esc(a.background)}</p></details>` : ""}
+          <div class="d-actions">
+            <button class="btn ${saved ? "btn-ghost" : "btn-red"}" id="d-save">${saved ? "Remove from watchlist" : "Add to watchlist"}</button>
+            ${a.url ? `<a class="btn btn-ghost" href="${esc(a.url)}" target="_blank" rel="noopener">${/anilist/.test(a.url) ? "AniList" : "MyAnimeList"}</a>` : ""}
+          </div>
+          ${trackHTML(a, saved)}
+          <div class="d-section">
+            <h3>Trailer</h3>
+            ${hasTrailer(a) ? trailerEmbed(a) : `<div class="trailer-missing is-loading" id="d-trailer"><p>Looking for a trailer…</p></div>`}
+          </div>
+          <div class="d-section where">
+            <h3>Where to watch</h3>
+            ${a.streaming?.length
+              ? `<ul>${a.streaming.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a></li>`).join("")}</ul>`
+              : `<p>${partial ? "Checking streaming services…" : "No official streaming links listed yet."}</p>`}
+          </div>
+          ${summaryHTML(a)}
+          ${relationsHTML(a)}
+          <div class="recs" id="d-recs"></div>
         </div>
-        ${trackHTML(a, saved)}
-        <div class="d-section">
-          <h3>Trailer</h3>
-          ${hasTrailer(a) ? trailerEmbed(a) : `<div class="trailer-missing is-loading" id="d-trailer"><p>Looking for a trailer…</p></div>`}
-        </div>
-        <div class="d-section where">
-          <h3>Where to watch</h3>
-          ${a.streaming?.length
-            ? `<ul>${a.streaming.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a></li>`).join("")}</ul>`
-            : `<p>${partial ? "Checking streaming services…" : "No official streaming links listed yet."}</p>`}
-        </div>
-        ${summaryHTML(a)}
-        ${relationsHTML(a)}
-        <div class="recs" id="d-recs"></div>
+        ${isMal && !partial ? `
+          <div class="d-panel" data-panel="episodes" hidden></div>
+          <div class="d-panel" data-panel="characters" hidden></div>
+          <div class="d-panel" data-panel="music" hidden></div>
+          <div class="d-panel" data-panel="pictures" hidden></div>` : ""}
       </div>
     </div>`;
   const req = state.detailReq;
@@ -530,6 +564,113 @@ function renderDetail(a, partial) {
   if (state.autoplay && hasTrailer(a)) els.dBody.querySelector(".trailer")?.scrollIntoView({ block: "center" });
   $("d-save").addEventListener("click", () => { toggleSave(a); renderDetail(a, partial); });
   bindTracking(a);
+  els.dBody.querySelector(".d-tabs")?.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tab]");
+    if (b) showDetailTab(a, b.dataset.tab, req);
+  });
+}
+
+/* ---------- Detail tabs: episodes, characters, music, pictures ---------- */
+function showDetailTab(a, tab, req) {
+  els.dBody.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === tab));
+  els.dBody.querySelectorAll("[data-panel]").forEach((p) => (p.hidden = p.dataset.panel !== tab));
+  const panel = els.dBody.querySelector(`[data-panel="${tab}"]`);
+  if (!panel || panel.dataset.loaded) return;
+  panel.dataset.loaded = "1";
+  ({ episodes: loadEpisodes, characters: loadCharacters, music: renderMusic, pictures: loadPictures })[tab]?.(a, panel, req);
+}
+async function loadEpisodes(a, panel, req, page = 1) {
+  if (page === 1) panel.innerHTML = `<p class="note">Loading episodes…</p>`;
+  try {
+    const json = await api(`${API}/anime/${a.mal_id}/episodes?page=${page}`);
+    if (req !== state.detailReq) return;
+    const eps = json.data || [];
+    if (page === 1) {
+      if (!eps.length) { panel.innerHTML = `<p class="note">No episode list yet. Movies and new shows often don't have one.</p>`; return; }
+      panel.innerHTML = `
+        <div class="ep-head">
+          <p class="note" id="ep-summary"></p>
+          <label class="ep-toggle"><input type="checkbox" id="ep-hide-filler"> Hide filler and recap episodes</label>
+        </div>
+        <ol class="ep-list" id="ep-list"></ol>
+        <div class="more-wrap"><button class="btn btn-ghost btn-sm" id="ep-more" hidden>Load more episodes</button></div>`;
+      $("ep-hide-filler").addEventListener("change", (e) => panel.classList.toggle("hide-filler", e.target.checked));
+      $("ep-more").addEventListener("click", () => loadEpisodes(a, panel, req, +$("ep-more").dataset.next));
+    }
+    $("ep-list").insertAdjacentHTML("beforeend", eps.map((ep) => {
+      const tags = [ep.filler && `<span class="tag filler">Filler</span>`, ep.recap && `<span class="tag recap">Recap</span>`].filter(Boolean).join("");
+      const date = ep.aired ? new Date(ep.aired).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "";
+      return `<li class="${ep.filler || ep.recap ? "is-filler" : ""}">
+        <span class="ep-no">${ep.mal_id}</span>
+        <span class="ep-title">${esc(ep.title || `Episode ${ep.mal_id}`)}${ep.title_japanese ? `<small>${esc(ep.title_japanese)}</small>` : ""}</span>
+        <span class="ep-meta">${tags}${date ? `<span>${esc(date)}</span>` : ""}${ep.score ? `<span>★ ${ep.score.toFixed(2)}</span>` : ""}</span>
+      </li>`;
+    }).join(""));
+    const all = [...$("ep-list").children];
+    const filler = all.filter((li) => li.classList.contains("is-filler")).length;
+    $("ep-summary").textContent = `${all.length} episodes listed${filler ? `, ${filler} of them filler or recap` : ", no filler"}.`;
+    const more = $("ep-more");
+    more.hidden = !json.pagination?.has_next_page;
+    more.dataset.next = page + 1;
+  } catch (err) {
+    if (req === state.detailReq) panel.innerHTML = `<p class="note">Couldn't load episodes (${esc(err.message)}).</p>`;
+  }
+}
+async function loadCharacters(a, panel, req) {
+  panel.innerHTML = `<p class="note">Loading characters…</p>`;
+  try {
+    const json = await api(`${API}/anime/${a.mal_id}/characters`);
+    if (req !== state.detailReq) return;
+    const list = (json.data || []).sort((x, y) => (x.role === "Main" ? 0 : 1) - (y.role === "Main" ? 0 : 1));
+    if (!list.length) { panel.innerHTML = `<p class="note">No characters listed yet.</p>`; return; }
+    const card = (c) => {
+      const vas = c.voice_actors || [];
+      const pick = ["Japanese", "Spanish", "English"].map((lang) => vas.find((v) => v.language === lang)).filter(Boolean);
+      return `<li class="char">
+        <img ${imgAttrs({ images: c.character.images }, c.character.name)} alt="" loading="lazy">
+        <div>
+          <strong>${esc(c.character.name)}</strong>
+          <span class="role">${esc(c.role)}</span>
+          ${pick.map((v) => `<span class="va">${esc(v.person.name)} <em>${esc(v.language)}</em></span>`).join("")}
+        </div>
+      </li>`;
+    };
+    const first = list.slice(0, 24);
+    panel.innerHTML = `<ul class="char-grid">${first.map(card).join("")}</ul>
+      ${list.length > 24 ? `<div class="more-wrap"><button class="btn btn-ghost btn-sm" id="char-all">Show all ${list.length} characters</button></div>` : ""}`;
+    $("char-all")?.addEventListener("click", (e) => {
+      panel.querySelector(".char-grid").insertAdjacentHTML("beforeend", list.slice(24).map(card).join(""));
+      e.target.parentElement.remove();
+    });
+  } catch (err) {
+    if (req === state.detailReq) panel.innerHTML = `<p class="note">Couldn't load characters (${esc(err.message)}).</p>`;
+  }
+}
+function renderMusic(a, panel) {
+  const songs = (list, label) => list?.length
+    ? `<h3>${label}</h3><ol class="songs">${list.map((t) => {
+        const clean = t.replace(/^\d+:\s*/, "").replace(/\s*\(eps?[^)]*\)\s*$/i, "");
+        return `<li><span>${esc(t.replace(/^\d+:\s*/, ""))}</span> <a href="${ytSearch(clean)}" target="_blank" rel="noopener">Listen</a></li>`;
+      }).join("")}</ol>`
+    : "";
+  const html = songs(a.theme?.openings, "Opening songs") + songs(a.theme?.endings, "Ending songs");
+  panel.innerHTML = html || `<p class="note">No theme songs listed for this title.</p>`;
+}
+async function loadPictures(a, panel, req) {
+  panel.innerHTML = `<p class="note">Loading pictures…</p>`;
+  try {
+    const json = await api(`${API}/anime/${a.mal_id}/pictures`);
+    if (req !== state.detailReq) return;
+    const pics = (json.data || []).map((p) => {
+      const i = p.images || p;
+      return i.webp?.large_image_url || i.jpg?.large_image_url || i.jpg?.image_url;
+    }).filter((u) => u && !PLACEHOLDER_RE.test(u));
+    panel.innerHTML = pics.length
+      ? `<div class="pics">${pics.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Official artwork for ${esc(displayTitle(a))}" loading="lazy" data-title=""></a>`).join("")}</div>`
+      : `<p class="note">No extra pictures for this title.</p>`;
+  } catch (err) {
+    if (req === state.detailReq) panel.innerHTML = `<p class="note">Couldn't load pictures (${esc(err.message)}).</p>`;
+  }
 }
 function bindTracking(a) {
   const entry = () => watchlist[a.mal_id];
@@ -577,7 +718,7 @@ async function loadRecs(id, req) {
     if (!recs.length) return;
     box.innerHTML = `<h3>If you like this</h3><div class="rec-row">${recs.map((e) => `
       <button class="rec" data-open="${e.mal_id}">
-        <img src="${esc(e.images?.webp?.large_image_url || e.images?.jpg?.large_image_url || "")}" alt="" loading="lazy">
+        <img ${imgAttrs(e, e.title)} alt="" loading="lazy">
         <span>${esc(e.title)}</span>
       </button>`).join("")}</div>`;
   } catch {}
@@ -627,8 +768,8 @@ function renderSpotlight(items) {
   spot.items = items;
   els.slides.innerHTML = items.map((a, i) => `
     <article class="spot-slide${i === 0 ? " is-active" : ""}" aria-roledescription="slide" aria-label="${i + 1} of ${items.length}">
-      <img class="spot-bg${a.banner ? " is-banner" : ""}" src="${esc(a.banner || poster(a))}" alt="" ${i ? 'loading="lazy"' : ""}>
-      <img class="spot-poster" src="${esc(poster(a))}" alt="" ${i ? 'loading="lazy"' : ""}>
+      <img class="spot-bg${a.banner ? " is-banner" : ""}" ${imgAttrs(a, displayTitle(a), a.banner)} alt="" ${i ? 'loading="lazy"' : ""}>
+      <img class="spot-poster" ${imgAttrs(a)} alt="" ${i ? 'loading="lazy"' : ""}>
       <div class="spot-text">
         <p class="spot-rank">#${i + 1} Spotlight</p>
         <h2 class="spot-title">${esc(displayTitle(a))}</h2>
@@ -648,7 +789,7 @@ function renderSpotlight(items) {
 function renderTrending(list) {
   els.trend.innerHTML = list.map((a, i) => `
     <button class="trend" data-id="${esc(a.mal_id)}" aria-label="Trending number ${i + 1}: ${esc(displayTitle(a))}">
-      <img src="${esc(poster(a))}" alt="" loading="lazy">
+      <img ${imgAttrs(a)} alt="" loading="lazy">
       <span class="rank" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>
       <span class="t-name" aria-hidden="true">${esc(displayTitle(a))}</span>
     </button>`).join("");
@@ -741,7 +882,7 @@ function soonCard(a, when) {
   return `
     <article class="soon-card"${accent ? ` style="--accent:${accent}"` : ""}>
       <button class="soon-open" data-id="${esc(a.mal_id)}">
-        <img src="${esc(poster(a))}" alt="" loading="lazy">
+        <img ${imgAttrs(a)} alt="" loading="lazy">
         <span class="soon-body">
           <span class="soon-when">${when}</span>
           <span class="soon-title">${esc(displayTitle(a))}</span>
@@ -1035,6 +1176,285 @@ document.querySelectorAll('[role="tablist"]').forEach((list) => list.addEventLis
   next.click();
   e.preventDefault();
 }));
+
+/* ---------- Right picture for every anime ---------- */
+// Order: MyAnimeList large → other MyAnimeList sizes → AniList cover (matched by MyAnimeList id) → title card.
+function placeholderImg(title) {
+  const words = String(title || "Anime").split(/\s+/);
+  const lines = [];
+  for (const w of words) {
+    const last = lines[lines.length - 1];
+    if (last && (last + " " + w).length <= 14) lines[lines.length - 1] = last + " " + w;
+    else lines.push(w.slice(0, 16));
+    if (lines.length > 4) break;
+  }
+  const x = (t) => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c]));
+  const text = lines.slice(0, 4).map((l, i) => `<text x="20" y="${70 + i * 34}" font-family="Arial,sans-serif" font-size="26" font-weight="700" fill="#f5f2f4">${x(l)}</text>`).join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450" viewBox="0 0 300 450"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a2531"/><stop offset="1" stop-color="#5a1418"/></linearGradient></defs><rect width="300" height="450" fill="url(#g)"/>${text}<text x="20" y="420" font-family="Arial,sans-serif" font-size="16" fill="#ff8a8f">No poster available</text></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+const Q_COVERS = `query ($ids: [Int]) { Page(perPage: 50) { media(idMal_in: $ids, type: ANIME) { idMal coverImage { extraLarge large } } } }`;
+const coverCache = new Map();
+const coverWait = new Map();
+let coverTimer = null;
+function coverFromAniList(id) {
+  if (coverCache.has(id)) return Promise.resolve(coverCache.get(id));
+  return new Promise((resolve) => {
+    if (!coverWait.has(id)) coverWait.set(id, []);
+    coverWait.get(id).push(resolve);
+    clearTimeout(coverTimer);
+    coverTimer = setTimeout(flushCovers, 300); // ask for many covers in one request
+  });
+}
+async function flushCovers() {
+  const batch = [...coverWait.entries()].slice(0, 50);
+  batch.forEach(([id]) => coverWait.delete(id));
+  const found = {};
+  try {
+    const data = await anilist(Q_COVERS, { ids: batch.map(([id]) => id) });
+    for (const m of data.Page.media) found[m.idMal] = m.coverImage?.extraLarge || m.coverImage?.large || null;
+  } catch {}
+  for (const [id, waiters] of batch) {
+    coverCache.set(id, found[id] || null);
+    waiters.forEach((w) => w(found[id] || null));
+  }
+  if (coverWait.size) coverTimer = setTimeout(flushCovers, 300);
+}
+function useAniListCover(img) {
+  const id = +img.dataset.mal;
+  if (!id || img.dataset.triedAni) return false;
+  img.dataset.triedAni = "1";
+  coverFromAniList(id).then((url) => {
+    if (url) img.src = url;
+    else if (!img.src.startsWith("data:")) img.src = placeholderImg(img.dataset.title);
+  });
+  return true;
+}
+document.addEventListener("error", (e) => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || img.dataset.title === undefined) return;
+  const rest = (img.dataset.altSrc || "").split(" ").filter(Boolean);
+  if (rest.length) {
+    img.dataset.altSrc = rest.slice(1).join(" ");
+    img.src = rest[0];
+    return;
+  }
+  if (useAniListCover(img)) return;
+  if (img.closest(".pics, .d-banner") || img.classList.contains("d-banner")) { img.closest("a")?.remove(); img.remove(); return; }
+  if (!img.src.startsWith("data:")) img.src = placeholderImg(img.dataset.title);
+}, true);
+// Shows with no picture at all on MyAnimeList: look for the AniList cover right away.
+new MutationObserver(() => {
+  document.querySelectorAll("img[data-need-cover]").forEach((img) => {
+    img.removeAttribute("data-need-cover");
+    useAniListCover(img);
+  });
+}).observe(document.body, { childList: true, subtree: true });
+
+/* ---------- "Can't remember the name?" finder ---------- */
+// Free mode: turns words in the description into AniList genres and tags, decades, formats,
+// character names and title words. AI mode (if the site has the /api/identify function) asks Claude.
+const Q_TAGLIST = `query { MediaTagCollection { name category isAdult } GenreCollection }`;
+const Q_FIND = `query ($tags: [String], $genres: [String], $formats: [MediaFormat], $from: FuzzyDateInt, $to: FuzzyDateInt) {
+  Page(perPage: 12) { media(type: ANIME, isAdult: false, tag_in: $tags, genre_in: $genres, format_in: $formats,
+    startDate_greater: $from, startDate_lesser: $to, sort: [POPULARITY_DESC]) { ${MEDIA_FIELDS} } } }`;
+const Q_TITLE = `query ($search: String) { Page(perPage: 6) { media(type: ANIME, isAdult: false, search: $search, sort: [SEARCH_MATCH]) { ${MEDIA_FIELDS} } } }`;
+const Q_CHAR = `query ($search: String) { Page(perPage: 4) { characters(search: $search, sort: SEARCH_MATCH) { name { full }
+  media(sort: POPULARITY_DESC, perPage: 3) { nodes { type ${MEDIA_FIELDS} } } } } }`;
+// Everyday words (English and Spanish) for AniList genre and tag names. Only names AniList really has are used.
+const HINTS = {
+  pirate: "Pirates", pirata: "Pirates", ninja: "Ninja", samurai: "Samurai", vampire: "Vampire", vampiro: "Vampire",
+  zombie: "Zombie", zombi: "Zombie", demon: "Demons", demonio: "Demons", ghost: "Ghost", fantasma: "Ghost",
+  witch: "Witch", bruja: "Witch", dragon: "Dragons", robot: "Robots", "giant robot": "Mecha", mecha: "Mecha",
+  space: "Space", espacio: "Space", spaceship: "Space", alien: "Aliens", "time travel": "Time Manipulation",
+  "viaje en el tiempo": "Time Manipulation", "time loop": "Time Loop", "another world": "Isekai", "otro mundo": "Isekai",
+  isekai: "Isekai", transported: "Isekai", reincarnat: "Reincarnation", reencarn: "Reincarnation",
+  "video game": "Video Games", videojuego: "Video Games", "virtual reality": "Virtual World", school: "School",
+  escuela: "School", colegio: "School", "high school": "School", idol: "Idol", band: "Band", banda: "Band",
+  cooking: "Food", cocina: "Food", food: "Food", comida: "Food", basketball: "Basketball", baloncesto: "Basketball",
+  volleyball: "Volleyball", voleibol: "Volleyball", soccer: "Football", futbol: "Football", baseball: "Baseball",
+  beisbol: "Baseball", boxing: "Boxing", boxeo: "Boxing", swimming: "Swimming", tennis: "Tennis", tenis: "Tennis",
+  cycling: "Cycling", detective: "Detective", magic: "Magic", magia: "Magic", "magical girl": "Mahou Shoujo",
+  "chica magica": "Mahou Shoujo", cat: "Cats", gato: "Cats", dog: "Dogs", perro: "Dogs", apocalyp: "Post-Apocalyptic",
+  war: "War", guerra: "War", military: "Military", militar: "Military", superpower: "Super Power",
+  "super power": "Super Power", poderes: "Super Power", superhero: "Superhero", "martial art": "Martial Arts",
+  "artes marciales": "Martial Arts", sword: "Swordplay", espada: "Swordplay", assassin: "Assassins", asesino: "Assassins",
+  survival: "Survival", supervivencia: "Survival", "death game": "Death Game", "body swap": "Body Swapping",
+  amnesia: "Amnesia", doctor: "Medicine", office: "Workplace", trabajo: "Workplace", romance: "Romance",
+  love: "Romance", amor: "Romance", funny: "Comedy", comedy: "Comedy", comedia: "Comedy", scary: "Horror",
+  horror: "Horror", terror: "Horror", miedo: "Horror", sad: "Drama", triste: "Drama", mystery: "Mystery",
+  misterio: "Mystery", sports: "Sports", deporte: "Sports", "slice of life": "Slice of Life", psycholog: "Psychological",
+  psicolog: "Psychological", thriller: "Thriller", fantasy: "Fantasy", fantasia: "Fantasy", "sci-fi": "Sci-Fi",
+  "science fiction": "Sci-Fi", "ciencia ficcion": "Sci-Fi", future: "Sci-Fi", futuro: "Sci-Fi",
+  supernatural: "Supernatural", sobrenatural: "Supernatural", adventure: "Adventure", aventura: "Adventure",
+  fight: "Action", pelea: "Action", battle: "Action", batalla: "Action", music: "Music", musica: "Music",
+};
+const norm = (t) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+let tagListPromise = null;
+function loadTagList() {
+  tagListPromise ||= anilist(Q_TAGLIST).then((d) => ({
+    tags: new Set(d.MediaTagCollection.filter((t) => !t.isAdult && !/sexual/i.test(t.category || "")).map((t) => t.name)),
+    genres: new Set(d.GenreCollection.filter((g) => g !== "Hentai")),
+  })).catch((e) => { tagListPromise = null; throw e; });
+  return tagListPromise;
+}
+function readMemory(text, lists) {
+  const t = ` ${norm(text)} `;
+  const has = (k) => {
+    const e = k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    // short words must be whole words ("cat" shouldn't match "catch"); longer ones may be word starts
+    return new RegExp(k.length <= 4 ? `[^a-z]${e}(e?s)?[^a-z]` : `[^a-z]${e}`).test(t);
+  };
+  const genres = [], tags = [];
+  const add = (name) => {
+    if (lists.genres.has(name)) { if (!genres.includes(name)) genres.push(name); }
+    else if (lists.tags.has(name) && !tags.includes(name)) tags.push(name);
+  };
+  for (const [k, name] of Object.entries(HINTS)) if (has(k)) add(name);
+  // Any AniList tag or genre named directly ("Pirates" → "pirate", "Time Skip"…)
+  for (const name of [...lists.genres, ...lists.tags]) {
+    const k = norm(name).replace(/s$/, "");
+    if (k.length >= 5 && has(k)) add(name);
+  }
+  let from = null, to = null;
+  const decade = t.match(/(?:19|20)?(\d)0'?s|anos? (?:19|20)?(\d)0|los (\d)0/);
+  if (decade) {
+    const d = +(decade[1] || decade[2] || decade[3]);
+    const start = d >= 6 ? 1900 + d * 10 : 2000 + d * 10;
+    from = start * 10000; to = (start + 10) * 10000;
+  }
+  const year = t.match(/\b(19[5-9]\d|20[0-3]\d)\b/);
+  if (year) { from = (+year[1] - 1) * 10000 + 1231; to = (+year[1] + 1) * 10000 + 1231; }
+  if (!from && /\b(old|viej|antigu|classic|clasic)/.test(t)) to = 20060000;
+  if (!from && /\b(new|recent|nuev|recient)/.test(t)) from = 20180000;
+  const formats = /\b(movie|film|pelicula)/.test(t) ? ["MOVIE"] : /\bova\b/.test(t) ? ["OVA"] : null;
+  // Capitalised words in the middle of a sentence are probably names ("a guy called Luffy").
+  const names = (text.match(/(?<=[a-z,] )[A-Z][\w'-]+(?: [A-Z][\w'-]+)?/g) || []).filter((w) => !/^(I|The|A|An|El|La|Los|Las|Un|Una)$/.test(w));
+  const quoted = text.match(/["“']([^"”']{3,40})["”']/)?.[1] || null;
+  return { genres: genres.slice(0, 2), tags: tags.slice(0, 4), from, to, formats, names, quoted };
+}
+const mem = { req: 0, ai: null };
+async function findFromMemory(text) {
+  const req = ++mem.req;
+  const out = $("mem-results");
+  out.hidden = false;
+  out.innerHTML = `<p class="note">Searching…</p>`;
+  const groups = { ai: null, matches: [] };
+  const render = () => {
+    if (req !== mem.req) return;
+    let html = "";
+    if (groups.ai?.items?.length) {
+      html += `<section class="soon-group"><h3>AI suggestions</h3><div class="soon-grid">${groups.ai.items.map((it) =>
+        soonCard(it.a, `<span class="conf conf-${it.confidence}">${cap(it.confidence)} match</span> ${esc(it.why)}`)).join("")}</div>
+        ${groups.ai.follow_up ? `<p class="note">To narrow it down: ${esc(groups.ai.follow_up)}</p>` : ""}</section>`;
+    } else if (groups.ai?.pending) {
+      html += `<p class="note">Asking the AI…</p>`;
+    }
+    if (groups.matches.length) {
+      html += `<section class="soon-group"><h3>${groups.ai?.items?.length ? "More possible matches" : "Possible matches"}</h3><div class="soon-grid">${groups.matches.slice(0, 12).map((it) =>
+        soonCard(it.a, `Matches ${it.why.map((w) => `<strong>${esc(w)}</strong>`).join(", ")}`)).join("")}</div></section>`;
+    }
+    if (!html) html = groups.done
+      ? `<p class="note">No matches yet. Add details like the genre, setting, a character's name, roughly when you watched it, or whether it was a movie.</p>`
+      : `<p class="note">Searching…</p>`;
+    out.innerHTML = html;
+    out.querySelectorAll(".save:not([aria-pressed])").forEach(setSaveBtn);
+  };
+  const score = new Map();
+  const addMatch = (m, why, points) => {
+    if (!m || m.isAdult || (m.type && m.type !== "ANIME")) return;
+    const a = fromAni(m);
+    const cur = score.get(a.mal_id) || { a, why: [], points: 0 };
+    if (!cur.why.includes(why)) cur.why.push(why);
+    cur.points += points;
+    score.set(a.mal_id, cur);
+    groups.matches = [...score.values()].sort((x, y) => y.points - x.points || (y.a.popularity || 0) - (x.a.popularity || 0));
+  };
+  const tryAI = async () => {
+    if (mem.ai === false || !/^https?:/.test(location.protocol)) return;
+    groups.ai = { pending: true };
+    render();
+    try {
+      const res = await fetch("api/identify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ memory: text }) });
+      if (res.status === 404 || res.status === 405 || res.status === 503) { mem.ai = false; groups.ai = null; return; }
+      const data = await res.json();
+      if (!res.ok) { groups.ai = { items: [], follow_up: data.error || "" }; return; }
+      mem.ai = true;
+      const items = [];
+      for (const c of data.candidates || []) {
+        let found = null;
+        for (const q of [c.title, c.english_title].filter(Boolean)) {
+          const d = await anilist(Q_TITLE, { search: q }).catch(() => null);
+          const list = d?.Page.media || [];
+          found = list.find((m) => !c.year || m.startDate?.year === c.year || m.seasonYear === c.year) || list[0];
+          if (found) break;
+        }
+        if (found) items.push({ a: fromAni(found), why: c.why, confidence: c.confidence });
+      }
+      groups.ai = { items, follow_up: data.follow_up };
+    } catch {
+      groups.ai = null;
+    } finally {
+      render();
+    }
+  };
+  const tryFree = async () => {
+    let lists;
+    try { lists = await loadTagList(); } catch { lists = { tags: new Set(), genres: new Set() }; }
+    const h = readMemory(text, lists);
+    const jobs = [];
+    const words = text.trim().split(/\s+/);
+    if (h.quoted || words.length <= 5) {
+      jobs.push(anilist(Q_TITLE, { search: h.quoted || text.trim() }).then((d) =>
+        d.Page.media.forEach((m, i) => addMatch(m, "the title", 8 - i))).catch(() => {}));
+    }
+    for (const name of h.names.slice(0, 2)) {
+      jobs.push(anilist(Q_CHAR, { search: name }).then((d) => d.Page.characters.forEach((c, i) =>
+        (c.media?.nodes || []).forEach((m) => addMatch(m, `character ${c.name.full}`, 7 - i)))).catch(() => {}));
+    }
+    if (h.genres.length || h.tags.length || h.from || h.formats) {
+      jobs.push((async () => {
+        let tags = [...h.tags], genres = [...h.genres];
+        // AniList needs every listed genre and tag to match, so loosen the search until it finds shows.
+        for (let attempt = 0; attempt < 6; attempt++) {
+          const d = await anilist(Q_FIND, { tags: tags.length ? tags : null, genres: genres.length ? genres : null, formats: h.formats, from: h.from, to: h.to }).catch(() => null);
+          const list = d?.Page.media || [];
+          if (list.length >= 3 || (!tags.length && !genres.length)) {
+            const label = [...genres, ...tags, h.from ? `${String(h.from).slice(0, 4)}–${h.to ? String(h.to).slice(0, 4) : "now"}` : null, h.formats ? "movie" : null].filter(Boolean).join(", ");
+            list.forEach((m, i) => addMatch(m, label || "your description", 6 - i * 0.3 + tags.length + genres.length));
+            break;
+          }
+          if (tags.length) tags.pop(); else genres.pop();
+        }
+      })());
+    }
+    await Promise.all(jobs);
+    groups.done = true;
+    render();
+  };
+  render();
+  await Promise.all([tryAI(), tryFree()]);
+}
+$("mem-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = $("mem-input").value.trim();
+  if (text.length < 4) { $("mem-results").hidden = false; $("mem-results").innerHTML = `<p class="note">Describe a little more of what you remember.</p>`; return; }
+  findFromMemory(text);
+});
+$("mem-examples").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  $("mem-input").value = b.textContent;
+  findFromMemory(b.textContent);
+});
+$("mem-results").addEventListener("click", (e) => {
+  const save = e.target.closest(".save");
+  if (save) return saveFromButton(save);
+  const t = e.target.closest("[data-trailer]");
+  if (t) return openDetail(idOf(t.dataset.trailer), true);
+  const o = e.target.closest(".soon-open");
+  if (o) openDetail(idOf(o.dataset.id));
+});
 
 /* ---------- Start ---------- */
 buildCatalog();
