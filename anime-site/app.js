@@ -126,6 +126,49 @@ function fromAni(m) {
   return a;
 }
 
+/* ---------- Small shared UI pieces: icons, toast, retry, roving tabs, edge fades ---------- */
+const ICON = {
+  save: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>`,
+  saved: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z" fill="currentColor"/></svg>`,
+  prev: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>`,
+  next: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>`,
+};
+let toastTimer = null;
+// A short message at the bottom of the screen, with an optional action (Undo, Open list).
+function toast(message, action, label = "Undo") {
+  const t = $("toast");
+  t.innerHTML = `<span>${esc(message)}</span>${action ? `<button type="button">${esc(label)}</button>` : ""}`;
+  t.hidden = false;
+  if (action) t.querySelector("button").addEventListener("click", () => { t.hidden = true; action(); });
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, action ? 8000 : 4000);
+}
+// Plain-language failure with a Retry button; the technical reason goes to the console only.
+function failure(el, message, retry, err) {
+  if (err) console.warn(message, err);
+  el.innerHTML = `<p class="fail">${esc(message)} <button type="button" class="btn btn-ghost btn-sm">Try again</button></p>`;
+  el.querySelector("button").addEventListener("click", retry);
+}
+// In a tab list only the selected tab is a Tab stop; arrow keys move between tabs.
+function rove(list) {
+  if (!list) return;
+  const tabs = [...list.querySelectorAll('[role="tab"]')];
+  const current = tabs.find((t) => t.getAttribute("aria-selected") === "true");
+  tabs.forEach((t) => { t.tabIndex = t === current || (!current && t === tabs[0]) ? 0 : -1; });
+}
+// Rows that scroll sideways fade at the edge while there is more to see.
+function edgeFade(el) {
+  if (!el) return;
+  const update = () => {
+    el.classList.toggle("fade-r", el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+    el.classList.toggle("fade-l", el.scrollLeft > 4);
+  };
+  el.addEventListener("scroll", update, { passive: true });
+  addEventListener("resize", update);
+  new MutationObserver(update).observe(el, { childList: true });
+  update();
+}
+
 /* ---------- Watchlist (localStorage) with progress, score and notes ---------- */
 // Watchlist entries come from this browser or from imported files, so every field is checked
 // and given a safe type before it can reach the page (a crafted file must not inject code).
@@ -168,26 +211,50 @@ function saveWL() {
   try { localStorage.setItem(WL_KEY, JSON.stringify(watchlist)); } catch {}
   const n = Object.keys(watchlist).length;
   els.wlCount.textContent = n;
+  els.wlCount.hidden = n === 0;
   els.wlBadge.textContent = n;
   els.wlBadge.hidden = n === 0;
+  const exp = document.getElementById("wl-export");
+  if (exp) exp.disabled = n === 0;
 }
 function slim(a) {
   return { mal_id: a.mal_id, title: displayTitle(a), image: poster(a), score: a.score,
     episodes: a.episodes, type: a.type, year: a.year, list: "plan", progress: 0, myScore: "", notes: "",
     added: Date.now() };
 }
-function toggleSave(a) {
-  if (watchlist[a.mal_id]) delete watchlist[a.mal_id];
-  else watchlist[a.mal_id] = slim(a);
-  saveWL();
-  document.querySelectorAll(".save").forEach((b) => { if (b.dataset.id === String(a.mal_id)) setSaveBtn(b); });
+function refreshSaved(id) {
+  document.querySelectorAll(".save").forEach((b) => { if (b.dataset.id === String(id)) setSaveBtn(b); });
   if (state.view === "watchlist") renderWatchlist();
+  if (els.dialog.open && state.detailShown && String(state.detailShown.a.mal_id) === String(id)) {
+    renderDetail(state.detailShown.a, state.detailShown.partial);
+  }
+}
+function toggleSave(a) {
+  const id = a.mal_id;
+  const removed = watchlist[id];
+  if (removed) {
+    // Removing keeps the entry for a few seconds, so progress, score and notes can come back.
+    delete watchlist[id];
+    saveWL();
+    refreshSaved(id);
+    toast(`Removed “${removed.title}” from your watchlist`, () => { watchlist[id] = removed; saveWL(); refreshSaved(id); });
+  } else {
+    watchlist[id] = slim(a);
+    saveWL();
+    refreshSaved(id);
+    toast(`Saved “${displayTitle(a)}” to your watchlist`, () => {
+      if (els.dialog.open) els.dialog.close();
+      state.query = ""; setView("watchlist");
+      $("browse").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
+    }, "Open list");
+  }
 }
 function setSaveBtn(btn) {
   const on = !!watchlist[btn.dataset.id];
   btn.setAttribute("aria-pressed", on);
-  btn.textContent = on ? "✓" : "+";
-  btn.setAttribute("aria-label", `${on ? "Remove from" : "Add to"} watchlist: ${btn.dataset.title}`);
+  btn.innerHTML = on ? ICON.saved : ICON.save;
+  btn.title = on ? "Saved. Click to remove" : "Save to watchlist";
+  btn.setAttribute("aria-label", `${on ? "Remove from" : "Save to"} watchlist: ${btn.dataset.title}`);
 }
 function saveFromButton(btn) {
   const a = state.cache.get(`anime:${idOf(btn.dataset.id)}`) || watchlist[btn.dataset.id];
@@ -277,7 +344,9 @@ function buildDays() {
 async function selectDay(key) {
   els.days.querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", b.dataset.day === key));
   const idx = DAYS.findIndex((d) => d[0] === key);
-  els.dayLabel.textContent = idx === jstDayIndex() ? "today" : `on ${DAYS[idx][1]}`;
+  const dayName = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][idx];
+  els.dayLabel.textContent = idx === jstDayIndex() ? `today in Japan (${dayName})` : `${dayName} in Japan`;
+  rove(els.days);
   els.strip.innerHTML = `<p class="empty">Loading the ${key} schedule…</p>`;
   try {
     // A busy day can have more than 25 shows (the API's page size), so read every page.
@@ -296,8 +365,9 @@ async function selectDay(key) {
     els.strip.innerHTML = shows.map((a) => {
       const t = a.broadcast?.time;
       const at = t ? broadcastAt(idx, t) : null;
+      const local = at ? new Date(at * 1000).toLocaleTimeString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" }) : "";
       const cd = at && at > now
-        ? `<span class="cd">in <span data-at="${at}" data-past="airing">${until(at)}</span></span>`
+        ? `<span class="cd" title="${esc(local)} your time">in <span data-at="${at}" data-past="airing">${until(at)}</span></span>`
         : at && now - at < 86400 ? `<span class="cd done">Aired</span>` : "";
       return `
       <button class="slot" data-id="${a.mal_id}">
@@ -308,7 +378,7 @@ async function selectDay(key) {
     }).join("");
     shows.forEach((a) => state.cache.set(`anime:${a.mal_id}`, a));
   } catch (err) {
-    els.strip.innerHTML = `<p class="empty">Couldn't load the schedule (${esc(err.message)}). Refresh the page to try again.</p>`;
+    failure(els.strip, "The broadcast schedule didn't load.", () => selectDay(key), err);
   }
 }
 els.strip.addEventListener("click", (e) => {
@@ -356,6 +426,7 @@ async function loadView(reset = true) {
   if (v === "watchlist") { state.req++; return renderWatchlist(); }
   const req = ++state.req; // newer requests win; older responses are ignored
   if (reset) { state.page = 1; els.grid.innerHTML = skeletons(); }
+  els.grid.setAttribute("aria-busy", "true");
   els.more.hidden = true;
   els.more.disabled = true;
   els.status.textContent = v === "search" ? `Searching for “${state.query}”…` : "";
@@ -367,22 +438,25 @@ async function loadView(reset = true) {
     const list = uniq(json.data).filter((a) => !shown.has(a.mal_id));
     if (!list.length && reset) {
       els.grid.innerHTML = v === "search"
-        ? `<div class="empty-state"><h3>No matches</h3><p>Nothing found for “${esc(state.query)}”. Try the Japanese title, a shorter word, or browse All anime A–Z.</p></div>`
+        ? `<div class="empty-state"><h3>No matches</h3><p>Nothing found for “${esc(state.query)}”. Try the Japanese title, a shorter word, or browse All anime.</p></div>`
         : `<div class="empty-state"><h3>Nothing here</h3><p>No anime match these filters. Remove a filter to see more.</p></div>`;
     } else appendCards(list);
     const total = json.pagination?.items?.total;
     const count = total != null ? `${total.toLocaleString()} anime` : "";
-    if (v === "search") els.status.textContent = `Results for “${state.query}”${count ? `: ${count}` : ""}`;
-    else if (v === "catalog") els.status.textContent = count ? `${count} in the database match` : "";
+    if (v === "search") {
+      els.status.innerHTML = `<span class="search-chip">Results for “${esc(state.query)}”${count ? `: ${esc(count)}` : ""}
+        <button type="button" id="clear-search" aria-label="Clear search">${ICON.prev.replace('m15 5-7 7 7 7', 'M6 6l12 12M18 6 6 18')}</button></span>`;
+      $("clear-search").addEventListener("click", clearSearch);
+    }
+    else if (v === "catalog") els.status.textContent = count ? `${count} match` : "";
     else if (v === "archive") els.status.textContent = `${cap(state.archive.season)} ${state.archive.year}${count ? `: ${count}` : ""}`;
     els.more.hidden = !json.pagination?.has_next_page;
   } catch (err) {
     if (req !== state.req) return;
     if (reset) els.grid.innerHTML = "";
-    els.status.textContent = `Couldn't load anime (${err.message}). Press Load more or switch tabs to try again.`;
-    els.more.hidden = false;
+    failure(els.status, "The anime database didn't answer.", () => loadView(reset), err);
   } finally {
-    if (req === state.req) els.more.disabled = false;
+    if (req === state.req) { els.more.disabled = false; els.grid.removeAttribute("aria-busy"); }
   }
 }
 
@@ -393,7 +467,7 @@ function renderWatchlist() {
   els.more.hidden = true;
   els.status.textContent = items.length ? `${items.length} saved` : "";
   if (!items.length) {
-    els.grid.innerHTML = `<div class="empty-state"><h3>Your watchlist is empty</h3><p>Press + on any poster to save a show here, or import a list you exported before.</p></div>`;
+    els.grid.innerHTML = `<div class="empty-state"><h3>Your watchlist is empty</h3><p>Press the bookmark on any poster to save a show here, or import a list you exported before.</p></div>`;
     return;
   }
   items.sort((a, b) => LISTS.indexOf(a.list) - LISTS.indexOf(b.list) || (b.added || 0) - (a.added || 0));
@@ -405,10 +479,19 @@ function renderWatchlist() {
 }
 
 function setView(view) {
+  if (view !== "search") state.lastView = view;
   state.view = view;
   els.tabs.querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", b.dataset.view === view));
+  rove(els.tabs);
+  els.tabs.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   if (view === "catalog") loadGenres();
   loadView(true);
+}
+function clearSearch() {
+  els.input.value = "";
+  state.query = "";
+  setView(state.lastView || "season");
+  els.input.focus();
 }
 els.tabs.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-view]");
@@ -453,7 +536,7 @@ async function openDetail(id, autoplay = false) {
   } catch {
     if (req !== state.detailReq) return;
     if (quick) renderDetail(quick, false);
-    else els.dBody.innerHTML = `<div class="d-wrap"><p>Couldn't load this anime. Close and try again.</p></div>`;
+    else { els.dBody.innerHTML = `<div class="d-wrap"><div id="d-fail"></div></div>`; failure($("d-fail"), "This anime didn't load.", () => openDetail(id, autoplay)); }
   }
 }
 
@@ -508,13 +591,14 @@ function trackHTML(a, saved) {
       <label>Status
         <select id="d-list">${LISTS.map((l) => `<option value="${l}" ${saved.list === l ? "selected" : ""}>${listLabel(l)}</option>`).join("")}</select>
       </label>
-      <label>Episodes watched
+      <div class="prog-field">
+        <label for="d-prog">Episodes watched</label>
         <span class="prog">
           <input id="d-prog" type="number" inputmode="numeric" min="0" ${max ? `max="${max}"` : ""} value="${saved.progress || 0}">
-          <span>${max ? `of ${max}` : ""}</span>
-          <button type="button" class="btn btn-ghost btn-sm" id="d-plus">+1</button>
+          <span class="of">${max ? `of ${max}` : ""}</span>
+          <button type="button" class="btn btn-ghost btn-sm" id="d-plus" aria-label="Mark the next episode watched">+1</button>
         </span>
-      </label>
+      </div>
       <label>My score
         <select id="d-score"><option value="">No score</option>${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => `<option ${String(saved.myScore) === String(n) ? "selected" : ""}>${n}</option>`).join("")}</select>
       </label>
@@ -524,31 +608,40 @@ function trackHTML(a, saved) {
     </div>`;
 }
 
+function airedText(a) {
+  const t = a.aired?.string || "";
+  const m = t.match(/^(.*) to \?$/);
+  return m ? `Since ${m[1]}` : t;
+}
 function renderDetail(a, partial) {
+  state.detailShown = { a, partial };
   const saved = watchlist[a.mal_id];
-  const facts = [
-    a.score && `<li class="hl">★ ${fmtScore(a)}</li>`,
-    a.rank && `<li>Rank #${a.rank}</li>`,
-    a.popularity && !a.ani_id && `<li>Popularity #${a.popularity}</li>`,
-    a.type && `<li>${esc(a.type)}</li>`,
-    a.episodes && `<li>${a.episodes} episodes</li>`,
-    a.status && `<li>${esc(a.status)}</li>`,
+  // A few key facts up top; everything else in "More info".
+  const key = [
+    a.score && `<li class="hl"><span aria-hidden="true">★</span> ${fmtScore(a)}</li>`,
+    [a.type, a.episodes && plural(a.episodes, "episode")].filter(Boolean).join(", ") && `<li>${esc([a.type, a.episodes && plural(a.episodes, "episode")].filter(Boolean).join(", "))}</li>`,
+    a.next?.airingAt && a.next.airingAt * 1000 > Date.now()
+      ? `<li class="next">Ep ${a.next.episode} in <span data-at="${a.next.airingAt}">${until(a.next.airingAt)}</span></li>`
+      : a.status && `<li>${esc(a.status)}</li>`,
     a.season && a.year && `<li>${esc(cap(a.season))} ${a.year}</li>`,
-    a.next?.airingAt && a.next.airingAt * 1000 > Date.now() && `<li class="hl">Ep ${a.next.episode} in <span data-at="${a.next.airingAt}">${until(a.next.airingAt)}</span></li>`,
-    !a.next && a.broadcast?.string && a.status === "Currently Airing" && `<li>${esc(a.broadcast.string)}</li>`,
-    a.aired?.string && `<li>${esc(a.aired.string)}</li>`,
-    a.duration && `<li>${esc(a.duration)}</li>`,
-    a.rating && `<li>${esc(a.rating.split(" - ")[0])}</li>`,
-    a.source && `<li>Source: ${esc(a.source)}</li>`,
-    ...(a.studios || []).map((s) => `<li>${esc(s.name)}</li>`),
-    ...[...(a.genres || []), ...(a.themes || []), ...(a.demographics || [])].map((g) => `<li>${esc(g.name)}</li>`),
   ].filter(Boolean).join("");
+  const more = [
+    ["Studio", (a.studios || []).map((x) => x.name).join(", ")],
+    ["Aired", airedText(a)],
+    ["Broadcast", !a.next && a.status === "Currently Airing" ? a.broadcast?.string : ""],
+    ["Length", a.duration],
+    ["Age rating", a.rating ? a.rating.split(" - ")[0] : ""],
+    ["Based on", a.source],
+    ["Ranked", a.rank ? `#${a.rank} by score` : ""],
+    ["Popularity", a.popularity && !a.ani_id ? `#${a.popularity}` : ""],
+  ].filter(([, v]) => v);
+  const tags = [...(a.genres || []), ...(a.themes || []), ...(a.demographics || [])].map((g) => `<li>${esc(g.name)}</li>`).join("");
   const isMal = typeof a.mal_id === "number";
   const synonyms = (a.title_synonyms || []).filter(Boolean).slice(0, 4);
   const tabs = isMal && !partial
     ? `<div class="d-tabs" role="tablist" aria-label="Anime details">
         ${[["overview", "Overview"], ["episodes", "Episodes"], ["characters", "Characters"], ["music", "Music"], ["pictures", "Pictures"]]
-          .map(([k, t], i) => `<button role="tab" data-tab="${k}" aria-selected="${i === 0}">${t}</button>`).join("")}
+          .map(([k, t], i) => `<button role="tab" data-tab="${k}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${t}</button>`).join("")}
       </div>`
     : "";
   els.dBody.innerHTML = `
@@ -559,22 +652,25 @@ function renderDetail(a, partial) {
         <h2 id="d-title">${esc(displayTitle(a))}</h2>
         ${a.title_english && a.title !== a.title_english ? `<p class="d-alt">${esc(a.title)}${a.title_japanese ? `, ${esc(a.title_japanese)}` : ""}</p>` : `<p class="d-alt">${esc(a.title_japanese || "")}</p>`}
         ${synonyms.length ? `<p class="d-alt small">Also known as ${synonyms.map(esc).join(", ")}</p>` : ""}
-        <ul class="facts">${facts}</ul>
+        <ul class="facts">${key}</ul>
+        <div class="d-actions">
+          <button class="btn ${saved ? "btn-ghost" : "btn-red"}" id="d-save">${saved ? `${ICON.saved} Saved` : `${ICON.save} Add to watchlist`}</button>
+          ${a.url ? `<a class="btn btn-ghost" href="${esc(safeUrl(a.url))}" target="_blank" rel="noopener">${/anilist/.test(a.url) ? "AniList" : "MyAnimeList"}</a>` : ""}
+        </div>
         ${tabs}
         <div class="d-panel" data-panel="overview">
-          <p class="synopsis">${esc(a.synopsis || (partial ? "Loading synopsis…" : "No synopsis yet."))}</p>
-          ${a.background ? `<details class="background"><summary>Background</summary><p>${esc(a.background)}</p></details>` : ""}
-          <div class="d-actions">
-            <button class="btn ${saved ? "btn-ghost" : "btn-red"}" id="d-save">${saved ? "Remove from watchlist" : "Add to watchlist"}</button>
-            ${a.url ? `<a class="btn btn-ghost" href="${esc(safeUrl(a.url))}" target="_blank" rel="noopener">${/anilist/.test(a.url) ? "AniList" : "MyAnimeList"}</a>` : ""}
-          </div>
           ${trackHTML(a, saved)}
+          <p class="synopsis">${esc(a.synopsis || (partial ? "Loading synopsis…" : "No synopsis yet."))}</p>
+          ${tags ? `<ul class="tags" aria-label="Genres and themes">${tags}</ul>` : ""}
+          ${more.length ? `<details class="more-info"><summary>More info</summary><dl>${more.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></details>` : ""}
+          ${a.background ? `<details class="more-info"><summary>Background</summary><p>${esc(a.background)}</p></details>` : ""}
           <div class="d-section">
             <h3>Trailer</h3>
             ${hasTrailer(a) ? trailerEmbed(a) : `<div class="trailer-missing is-loading" id="d-trailer"><p>Looking for a trailer…</p></div>`}
           </div>
           <div class="d-section where">
             <h3>Where to watch</h3>
+            <p class="where-note">Ianime doesn't play episodes. These are the official services that stream it.</p>
             ${a.streaming?.length
               ? `<ul>${a.streaming.map((x) => `<li><a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">${esc(x.name)}</a></li>`).join("")}</ul>`
               : `<p>${partial ? "Checking streaming services…" : "No official streaming links listed yet."}</p>`}
@@ -597,7 +693,7 @@ function renderDetail(a, partial) {
     if (isMal) loadRecs(a.mal_id, req);
   }
   if (state.autoplay && hasTrailer(a)) els.dBody.querySelector(".trailer")?.scrollIntoView({ block: "center" });
-  $("d-save").addEventListener("click", () => { toggleSave(a); renderDetail(a, partial); });
+  $("d-save").addEventListener("click", () => toggleSave(a));
   bindTracking(a);
   els.dBody.querySelector(".d-tabs")?.addEventListener("click", (e) => {
     const b = e.target.closest("[data-tab]");
@@ -607,7 +703,7 @@ function renderDetail(a, partial) {
 
 /* ---------- Detail tabs: episodes, characters, music, pictures ---------- */
 function showDetailTab(a, tab, req) {
-  els.dBody.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === tab));
+  els.dBody.querySelectorAll("[data-tab]").forEach((b) => { b.setAttribute("aria-selected", b.dataset.tab === tab); b.tabIndex = b.dataset.tab === tab ? 0 : -1; });
   els.dBody.querySelectorAll("[data-panel]").forEach((p) => (p.hidden = p.dataset.panel !== tab));
   const panel = els.dBody.querySelector(`[data-panel="${tab}"]`);
   if (!panel || panel.dataset.loaded) return;
@@ -621,7 +717,12 @@ async function loadEpisodes(a, panel, req, page = 1) {
     if (req !== state.detailReq) return;
     const eps = json.data || [];
     if (page === 1) {
-      if (!eps.length) { panel.innerHTML = `<p class="note">No episode list yet. Movies and new shows often don't have one.</p>`; return; }
+      if (!eps.length) {
+        panel.innerHTML = `<p class="note">${a.type === "Movie" ? "Movies don't have an episode list."
+          : a.status === "Currently Airing" ? "No episode list yet. Episodes are added as they air."
+          : a.status === "Not yet aired" ? "Episodes appear here once it starts airing." : "No episode list for this title yet."}</p>`;
+        return;
+      }
       panel.innerHTML = `
         <div class="ep-head">
           <p class="note" id="ep-summary"></p>
@@ -634,7 +735,7 @@ async function loadEpisodes(a, panel, req, page = 1) {
       $("ep-more").addEventListener("click", () => loadEpisodes(a, panel, req, +$("ep-more").dataset.next));
     }
     $("ep-list").insertAdjacentHTML("beforeend", eps.map((ep) => {
-      const tags = [ep.filler && `<span class="tag filler">Filler</span>`, ep.recap && `<span class="tag recap">Recap</span>`].filter(Boolean).join("");
+      const tags = [ep.filler && `<span class="tag filler" title="Filler: not from the original story">Filler</span>`, ep.recap && `<span class="tag recap" title="Recap: mostly earlier scenes">Recap</span>`].filter(Boolean).join("");
       const date = ep.aired ? new Date(ep.aired).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "";
       return `<li class="${ep.filler || ep.recap ? "is-filler" : ""}">
         <span class="ep-no" data-ep="${ep.mal_id}">${ep.mal_id}</span>
@@ -650,7 +751,7 @@ async function loadEpisodes(a, panel, req, page = 1) {
     more.hidden = !json.pagination?.has_next_page;
     more.dataset.next = page + 1;
   } catch (err) {
-    if (req === state.detailReq) panel.innerHTML = `<p class="note">Couldn't load episodes (${esc(err.message)}).</p>`;
+    if (req === state.detailReq) failure(panel, "The episodes didn't load.", () => loadEpisodes(a, panel, req), err);
   }
 }
 // Episode pictures from MyAnimeList's episode videos list; episodes without one keep their number.
@@ -707,7 +808,7 @@ async function loadCharacters(a, panel, req) {
       e.target.parentElement.remove();
     });
   } catch (err) {
-    if (req === state.detailReq) panel.innerHTML = `<p class="note">Couldn't load characters (${esc(err.message)}).</p>`;
+    if (req === state.detailReq) failure(panel, "The characters didn't load.", () => loadCharacters(a, panel, req), err);
   }
 }
 function renderMusic(a, panel) {
@@ -733,7 +834,7 @@ async function loadPictures(a, panel, req) {
       ? `<div class="pics">${pics.map((u) => `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Official artwork for ${esc(displayTitle(a))}" loading="lazy" data-title=""></a>`).join("")}</div>`
       : `<p class="note">No extra pictures for this title.</p>`;
   } catch (err) {
-    if (req === state.detailReq) panel.innerHTML = `<p class="note">Couldn't load pictures (${esc(err.message)}).</p>`;
+    if (req === state.detailReq) failure(panel, "The pictures didn't load.", () => loadPictures(a, panel, req), err);
   }
 }
 function bindTracking(a) {
@@ -752,6 +853,7 @@ function bindTracking(a) {
     if (state.view === "watchlist") renderWatchlist();
   };
   prog.addEventListener("change", () => setProgress(parseInt(prog.value, 10)));
+  prog.addEventListener("input", () => { const m = +prog.max; if (m && +prog.value > m) prog.value = m; });
   $("d-plus").addEventListener("click", () => setProgress((entry().progress || 0) + 1));
   $("d-list").addEventListener("change", (e) => { entry().list = e.target.value; saveWL(); if (state.view === "watchlist") renderWatchlist(); });
   $("d-score").addEventListener("change", (e) => { entry().myScore = e.target.value; saveWL(); if (state.view === "watchlist") renderWatchlist(); });
@@ -820,7 +922,8 @@ async function loadHomeFromJikan() {
     items.forEach((a) => state.cache.set(`anime:${a.mal_id}`, a));
     renderSpotlight(items);
   } catch {
-    els.slides.innerHTML = `<div class="spot-slide is-active"><div class="spot-text"><p class="spot-rank">Spotlight unavailable</p><h2 class="spot-title">Refresh the page to try again.</h2></div></div>`;
+    els.slides.innerHTML = `<div class="spot-slide is-active"><div class="spot-text"><h2 class="spot-title">The spotlight didn't load</h2><div id="spot-fail"></div></div></div>`;
+    failure($("spot-fail"), "The anime databases didn't answer.", loadHome);
   }
   try {
     const json = await api(`${API}/top/anime?sfw&filter=airing&limit=10`);
@@ -828,7 +931,7 @@ async function loadHomeFromJikan() {
     list.forEach((a) => state.cache.set(`anime:${a.mal_id}`, a));
     renderTrending(list);
   } catch {
-    els.trend.innerHTML = `<p class="note">Couldn't load trending anime. Refresh to try again.</p>`;
+    failure(els.trend, "Trending anime didn't load.", loadHome);
   }
 }
 function renderSpotlight(items) {
@@ -841,17 +944,18 @@ function renderSpotlight(items) {
       </picture>
       <img class="spot-poster" ${imgAttrs(a)} alt="" ${i ? 'loading="lazy"' : ""}>
       <div class="spot-text">
-        <p class="spot-rank">#${i + 1} Spotlight</p>
         <h2 class="spot-title">${esc(displayTitle(a))}</h2>
-        <p class="spot-meta">${a.score ? `<b>★ ${fmtScore(a)}</b>` : ""}${esc([a.type, a.episodes ? `${a.episodes} eps` : "Airing", (a.genres || []).slice(0, 2).map((g) => g.name).join(", ")].filter(Boolean).join(" | "))}</p>
+        <p class="spot-meta"><b>#${i + 1} trending</b>${a.score ? `<span class="star">★ ${fmtScore(a)}</span>` : ""}<span>${esc([a.type, a.episodes ? `${a.episodes} eps` : "Airing", (a.genres || []).slice(0, 2).map((g) => g.name).join(", ")].filter(Boolean).join(" | "))}</span></p>
         <p class="spot-syn">${esc(a.synopsis || "")}</p>
         <div class="spot-actions">
-          <button class="btn btn-red" data-trailer="${esc(a.mal_id)}">${PLAY} Watch trailer</button>
-          <button class="btn btn-ghost" data-detail="${esc(a.mal_id)}">See details</button>
+          ${hasTrailer(a)
+            ? `<button class="btn btn-red" data-trailer="${esc(a.mal_id)}">${PLAY} Watch trailer</button>
+               <button class="btn btn-ghost" data-detail="${esc(a.mal_id)}">See details</button>`
+            : `<button class="btn btn-red" data-detail="${esc(a.mal_id)}">See details</button>`}
         </div>
       </div>
     </article>`).join("");
-  els.dots.innerHTML = items.map((a, i) => `<button aria-label="Show spotlight ${i + 1}: ${esc(displayTitle(a))}" aria-current="${i === 0}"></button>`).join("");
+  els.dots.innerHTML = items.map((a, i) => `<button tabindex="-1" aria-label="Show spotlight ${i + 1}: ${esc(displayTitle(a))}" aria-current="${i === 0}"></button>`).join("");
   els.spotControls.hidden = items.length < 2;
   spot.i = 0;
   $("spot-count").textContent = `1 / ${items.length}`;
@@ -886,6 +990,13 @@ function setPaused(paused) {
   if (paused) clearInterval(spot.timer); else startAuto();
 }
 $("spot-pause").addEventListener("click", () => setPaused(!spot.paused));
+// Auto-rotation also stops while the spotlight is off screen or the browser tab is hidden.
+let spotVisible = true;
+if ("IntersectionObserver" in window) {
+  new IntersectionObserver(([e]) => { spotVisible = e.isIntersecting; spotVisible && !document.hidden ? startAuto() : clearInterval(spot.timer); })
+    .observe($("spotlight"));
+}
+document.addEventListener("visibilitychange", () => { document.hidden || !spotVisible ? clearInterval(spot.timer) : startAuto(); });
 if (reduceMotion) setPaused(true);
 $("spot-prev").addEventListener("click", () => { showSlide(spot.i - 1); startAuto(); });
 $("spot-next").addEventListener("click", () => { showSlide(spot.i + 1); startAuto(); });
@@ -1038,7 +1149,7 @@ async function loadSoon(reset = true) {
   } catch (err) {
     if (req !== soon.req) return;
     if (soon.mode === "week") {
-      els.soonList.innerHTML = `<p class="note">Couldn't load this week's episode times from AniList (${esc(err.message)}). Use the On air schedule above, or try again later.</p>`;
+      failure(els.soonList, "This week's episode times didn't load. The On air schedule above still works.", () => loadSoon(true), err);
     } else {
       await loadSoonFromJikan(req, reset);
     }
@@ -1067,7 +1178,7 @@ async function loadSoonFromJikan(req, reset) {
     els.soonMore.hidden = !json.pagination?.has_next_page;
   } catch (err) {
     if (req !== soon.req) return;
-    els.soonList.innerHTML = `<p class="note">Couldn't load upcoming anime (${esc(err.message)}). Try again in a moment.</p>`;
+    failure(els.soonList, "Upcoming anime didn't load.", () => loadSoon(true), err);
   }
 }
 $("soon-modes").addEventListener("click", (e) => {
@@ -1075,6 +1186,7 @@ $("soon-modes").addEventListener("click", (e) => {
   if (!b) return;
   soon.mode = b.dataset.mode;
   $("soon-modes").querySelectorAll("[data-mode]").forEach((x) => x.setAttribute("aria-selected", x === b));
+  rove($("soon-modes"));
   loadSoon(true);
 });
 els.soonMore.addEventListener("click", () => { soon.page += 1; loadSoon(false); });
@@ -1132,9 +1244,16 @@ function buildCatalog() {
   const years = [];
   for (let y = now + 1; y >= 1917; y--) years.push(y);
   $("f-year").insertAdjacentHTML("beforeend", years.map((y) => `<option value="${y}">${y} or later</option>`).join(""));
+  const countFilters = () => {
+    const c = state.catalog;
+    const n = [c.type, c.status, c.genre, c.year, c.letter].filter(Boolean).length;
+    $("f-count").textContent = n ? `(${n})` : "";
+  };
   for (const [id, key] of [["f-type", "type"], ["f-status", "status"], ["f-genre", "genre"], ["f-order", "order"], ["f-year", "year"]]) {
-    $(id).addEventListener("change", (e) => { state.catalog[key] = e.target.value; loadView(true); });
+    $(id).addEventListener("change", (e) => { state.catalog[key] = e.target.value; countFilters(); loadView(true); });
   }
+  letters.addEventListener("click", countFilters);
+  $("f-box").open = matchMedia("(min-width: 721px)").matches; // open on desktop, tucked away on phones
 }
 
 /* ---------- Season archive ---------- */
@@ -1183,15 +1302,25 @@ $("wl-import").addEventListener("change", async (e) => {
   try {
     const data = JSON.parse(await file.text());
     const items = cleanWatchlist(data.items || data);
-    let added = 0;
-    for (const [k, v] of Object.entries(items)) {
-      if (!watchlist[k]) added++;
-      watchlist[k] = v;
-    }
     if (!Object.keys(items).length) throw new Error("empty");
+    const before = JSON.stringify(watchlist);
+    let added = 0, updated = 0, kept = 0;
+    for (const [k, v] of Object.entries(items)) {
+      const cur = watchlist[k];
+      if (!cur) { watchlist[k] = v; added++; continue; }
+      // Keep whichever copy is further along, and fill gaps from the other one.
+      const ahead = (v.progress || 0) > (cur.progress || 0) ? v : cur;
+      const other = ahead === v ? cur : v;
+      const merged = { ...other, ...ahead, notes: ahead.notes || other.notes, myScore: ahead.myScore || other.myScore };
+      if (JSON.stringify(merged) !== JSON.stringify(cur)) { watchlist[k] = merged; updated++; } else kept++;
+    }
     saveWL();
     renderWatchlist();
-    els.status.textContent = `Imported ${added} new anime. Your list now has ${Object.keys(watchlist).length}.`;
+    els.status.textContent = `Imported: ${added} new, ${updated} updated, ${kept} already up to date. Your list now has ${Object.keys(watchlist).length}.`;
+    toast(`Imported ${added} new and updated ${updated}`, () => {
+      watchlist = cleanWatchlist(JSON.parse(before)); saveWL(); renderWatchlist();
+      els.status.textContent = "Import undone.";
+    });
   } catch {
     els.status.textContent = "That file isn't an Ianime watchlist export. Choose the .json file you exported.";
   }
@@ -1237,6 +1366,9 @@ els.menu.addEventListener("click", (e) => {
   if (a.dataset.go) { state.query = ""; setView(a.dataset.go); }
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !els.menu.hidden) { closeMenu(); menuBtn.focus(); } });
+document.addEventListener("click", (e) => {
+  if (!els.menu.hidden && !e.target.closest("#menu, #menu-btn")) closeMenu();
+});
 const searchToggle = $("search-toggle");
 searchToggle.addEventListener("click", () => {
   const open = els.form.classList.toggle("is-open");
@@ -1249,16 +1381,26 @@ $("wl-btn").addEventListener("click", () => {
   $("browse").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
 });
 // Arrow keys move between tabs, as screen-reader users expect from a tab list.
-document.querySelectorAll('[role="tablist"]').forEach((list) => list.addEventListener("keydown", (e) => {
-  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight" && e.key !== "Home" && e.key !== "End") return;
+  const list = e.target.closest?.('[role="tablist"]');
+  if (!list) return;
   const tabs = [...list.querySelectorAll('[role="tab"]')];
   const i = tabs.indexOf(document.activeElement);
   if (i < 0) return;
-  const next = tabs[(i + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+  const n = tabs.length;
+  const next = tabs[e.key === "Home" ? 0 : e.key === "End" ? n - 1 : (i + (e.key === "ArrowRight" ? 1 : -1) + n) % n];
   next.focus();
   next.click();
   e.preventDefault();
-}));
+});
+// "/" jumps to search, like many catalog sites.
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "/" || e.target.closest("input, textarea, select, [contenteditable]")) return;
+  e.preventDefault();
+  if (getComputedStyle(els.form).display === "none") { els.form.classList.add("is-open"); searchToggle.setAttribute("aria-expanded", true); }
+  els.input.focus();
+});
 
 /* ---------- Right picture for every anime ---------- */
 // Order: MyAnimeList large → other MyAnimeList sizes → AniList cover (matched by MyAnimeList id) → title card.
@@ -1483,10 +1625,12 @@ async function findFromMemory(text) {
         soonCard(it.a, `Matches ${it.why.map((w) => `<strong>${esc(w)}</strong>`).join(", ")}`)).join("")}</div></section>`;
     }
     if (!html) html = groups.done
-      ? `<p class="note">No matches yet. Add details like the genre, setting, a character's name, roughly when you watched it, or whether it was a movie.</p>`
+      ? `<div class="empty-state"><h3>No matches yet</h3><p>Add details like the genre, the setting, a character's name, roughly when you watched it, or whether it was a movie.</p>
+          ${getAIKey() ? "" : `<button type="button" class="btn btn-ghost btn-sm" id="mem-try-ai">Try AI suggestions</button>`}</div>`
       : `<p class="note">Searching…</p>`;
     out.innerHTML = html;
     out.querySelectorAll(".save:not([aria-pressed])").forEach(setSaveBtn);
+    $("mem-try-ai")?.addEventListener("click", () => { $("ai-key").open = true; $("ai-key-input").focus(); });
   };
   const score = new Map();
   const addMatch = (m, why, points) => {
@@ -1625,6 +1769,11 @@ $("mem-results").addEventListener("click", (e) => {
 });
 
 /* ---------- Start ---------- */
+rove(els.tabs);
+rove($("soon-modes"));
+[els.tabs, els.days, els.trend, els.strip, $("soon-modes")].forEach(edgeFade);
+$("trend-prev").addEventListener("click", () => els.trend.scrollBy({ left: -els.trend.clientWidth * 0.8, behavior: reduceMotion ? "auto" : "smooth" }));
+$("trend-next").addEventListener("click", () => els.trend.scrollBy({ left: els.trend.clientWidth * 0.8, behavior: reduceMotion ? "auto" : "smooth" }));
 buildCatalog();
 buildArchive();
 saveWL();

@@ -45,17 +45,21 @@
   </header>
 
   <nav class="menu" id="menu" hidden aria-label="Main">
+    <p class="menu-group">Discover</p>
     <a href="#spotlight">Spotlight</a>
     <a href="#memory">Can't remember the name?</a>
     <a href="#trending">Trending</a>
     <a href="#onair">On air this week</a>
+    <p class="menu-group">Browse</p>
     <a href="#browse" data-go="season">This season</a>
     <a href="#browse" data-go="top">Top rated</a>
+    <a href="#browse" data-go="popular">Most popular</a>
     <a href="#browse" data-go="soon">Coming soon</a>
-    <a href="#browse" data-go="catalog">All anime A–Z</a>
+    <a href="#browse" data-go="catalog">All anime</a>
     <a href="#browse" data-go="archive">Season archive</a>
-    <button class="menu-random" data-random>Surprise me with a random anime</button>
+    <p class="menu-group">You</p>
     <a href="#browse" data-go="watchlist">My watchlist</a>
+    <button class="menu-random" data-random>Surprise me with a random anime</button>
   </nav>
 
   <main id="main">
@@ -65,9 +69,9 @@
         <div class="spot-slide is-active spot-loading"><div class="spot-text"><p class="spot-rank">Loading spotlight…</p></div></div>
       </div>
       <div class="spot-controls" id="spot-controls" hidden>
-        <button class="spot-arrow" id="spot-prev" aria-label="Previous spotlight">‹</button>
+        <button class="spot-arrow" id="spot-prev" aria-label="Previous spotlight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
         <div class="spot-dots" id="spot-dots"></div>
-        <button class="spot-arrow" id="spot-next" aria-label="Next spotlight">›</button>
+        <button class="spot-arrow" id="spot-next" aria-label="Next spotlight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
         <span class="spot-count" id="spot-count" aria-hidden="true"></span>
         <button class="spot-arrow spot-pause" id="spot-pause" aria-label="Pause the spotlight" aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true" class="i-pause"><path d="M9 6v12M15 6v12"/></svg>
@@ -89,6 +93,7 @@
         <button type="button">girl swaps bodies with a boy from the countryside</button>
         <button type="button">chico que reencarna como un slime en otro mundo</button>
       </div>
+      <div id="mem-results" class="mem-results" aria-live="polite" hidden></div>
       <details class="ai-key" id="ai-key">
         <summary>AI suggestions with your own Claude key <span class="ai-state" id="ai-key-state">Off</span></summary>
         <div class="ai-key-body">
@@ -105,18 +110,23 @@
           <button class="btn btn-ghost btn-sm" id="ai-key-remove" type="button" hidden>Remove my key</button>
         </div>
       </details>
-      <div id="mem-results" class="mem-results" aria-live="polite" hidden></div>
     </section>
 
     <section class="block" id="trending" aria-labelledby="trending-title">
-      <h2 id="trending-title" class="block-title">Trending</h2>
+      <div class="block-head">
+        <h2 id="trending-title" class="block-title">Trending</h2>
+        <div class="row-nav">
+          <button class="spot-arrow" id="trend-prev" aria-label="Scroll trending back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+          <button class="spot-arrow" id="trend-next" aria-label="Scroll trending forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+        </div>
+      </div>
       <div class="trend-row" id="trend-row"></div>
     </section>
 
     <section class="block" id="onair" aria-labelledby="onair-title">
       <div class="block-head">
         <h2 id="onair-title" class="block-title">On air <span id="onair-day">today</span></h2>
-        <p class="note">Times in Japan time (JST)</p>
+        <p class="note">Times are Japan time (JST). Countdowns are from now, wherever you are.</p>
       </div>
       <div class="days" role="tablist" aria-label="Day of the week" id="days"></div>
       <div class="strip" id="strip" aria-live="polite"></div>
@@ -129,16 +139,28 @@
         <button role="tab" data-view="top" aria-selected="false">Top rated</button>
         <button role="tab" data-view="popular" aria-selected="false">Most popular</button>
         <button role="tab" data-view="soon" aria-selected="false">Coming soon</button>
-        <button role="tab" data-view="catalog" aria-selected="false">All anime A–Z</button>
+        <button role="tab" data-view="catalog" aria-selected="false">All anime</button>
         <button role="tab" data-view="archive" aria-selected="false">Season archive</button>
         <button role="tab" data-view="watchlist" aria-selected="false">My watchlist <span id="wl-count" class="count">0</span></button>
       </nav>
       <div class="filters" id="catalog-filters" hidden>
         <div class="filter-row">
+          <label>Sort by
+            <select id="f-order">
+              <option value="members">Most popular</option><option value="score">Highest score</option>
+              <option value="start_date">Newest</option><option value="title">Title A–Z</option>
+              <option value="favorites">Most favorited</option>
+            </select>
+          </label>
+          <button class="btn btn-ghost btn-sm" data-random>Surprise me</button>
+        </div>
+        <details class="filter-box" id="f-box">
+          <summary>Filters <span id="f-count"></span></summary>
+        <div class="filter-row">
           <label>Type
             <select id="f-type">
               <option value="">All types</option><option value="tv">TV</option><option value="movie">Movie</option>
-              <option value="ova">OVA</option><option value="ona">ONA (web)</option><option value="special">Special</option>
+              <option value="ova">OVA (straight to video)</option><option value="ona">ONA (made for the web)</option><option value="special">Special</option>
               <option value="tv_special">TV special</option><option value="music">Music</option>
               <option value="cm">Commercial</option><option value="pv">Promo video</option>
             </select>
@@ -155,20 +177,13 @@
           <label>Year
             <select id="f-year"><option value="">Any year</option></select>
           </label>
-          <label>Sort by
-            <select id="f-order">
-              <option value="members">Most popular</option><option value="score">Highest score</option>
-              <option value="start_date">Newest</option><option value="title">Title A–Z</option>
-              <option value="favorites">Most favorited</option>
-            </select>
-          </label>
-          <button class="btn btn-ghost btn-sm" data-random>Surprise me</button>
         </div>
         <div class="letters" id="f-letters" aria-label="Starts with letter"></div>
+        </details>
       </div>
       <div class="filters" id="archive-filters" hidden>
         <div class="filter-row">
-          <button class="spot-arrow" id="a-prev" aria-label="Previous season">‹</button>
+          <button class="spot-arrow" id="a-prev" aria-label="Previous season"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
           <label>Season
             <select id="a-season">
               <option value="winter">Winter</option><option value="spring">Spring</option>
@@ -176,7 +191,7 @@
             </select>
           </label>
           <label>Year <select id="a-year"></select></label>
-          <button class="spot-arrow" id="a-next" aria-label="Next season">›</button>
+          <button class="spot-arrow" id="a-next" aria-label="Next season"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
           <label>Type
             <select id="a-type">
               <option value="">All types</option><option value="tv">TV</option><option value="movie">Movie</option>
@@ -212,8 +227,10 @@
     <p><strong>Privacy:</strong> Ianime has no accounts, ads or tracking. Your watchlist and, if you add one, your Claude API key are stored only in this browser. Searches go directly from your browser to the anime databases (and to Anthropic when you use AI with your key).</p>
   </footer>
 
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
   <dialog id="detail" aria-labelledby="d-title">
-    <button class="close" id="d-close" aria-label="Close">×</button>
+    <button class="close" id="d-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <div id="d-body"></div>
   </dialog>
 
