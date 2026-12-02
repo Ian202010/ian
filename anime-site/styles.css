@@ -21,6 +21,7 @@ a { color: var(--red-soft); }
 button { font: inherit; cursor: pointer; color: inherit; }
 svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 :focus-visible { outline: 3px solid var(--red-hot); outline-offset: 2px; }
+[hidden] { display: none !important; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ---------- Header ---------- */
@@ -74,6 +75,7 @@ svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-wi
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 25%;
   filter: saturate(1.1);
 }
+.spot-bg.is-banner { object-position: center; }
 .spot-slide::after {
   content: ""; position: absolute; inset: 0;
   background:
@@ -232,7 +234,7 @@ dialog[open] { animation: pop .18s ease-out; }
 .where a { display: inline-block; padding: .4rem .9rem; border-radius: 999px; border: 1px solid var(--red); color: var(--text); text-decoration: none; font-weight: 700; font-size: .88rem; }
 .where a:hover { background: var(--red); }
 .where p { color: var(--muted); margin: 0; font-size: .9rem; }
-.trailer { margin-top: 1.5rem; aspect-ratio: 16/9; width: 100%; border: 0; border-radius: 8px; background: #000; }
+.trailer { margin-top: 0; aspect-ratio: 16/9; width: 100%; border: 0; border-radius: 8px; background: #000; }
 
 .footer { padding: 2rem var(--gutter) 2.5rem; margin-top: 2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; }
 .footer p { max-width: 75ch; margin: 0; }
@@ -302,3 +304,83 @@ dialog[open] { animation: pop .18s ease-out; }
   .filter-row label { flex: 1 1 45%; }
   .filter-row select { max-width: none; width: 100%; }
 }
+
+/* ---------- On air countdown ---------- */
+.slot .cd { display: block; margin: -.3rem 0 .4rem; font-size: .75rem; font-weight: 700; color: var(--muted); }
+.slot .cd.done { color: #6f6875; }
+
+/* ---------- Coming soon (AniList-style cards) ---------- */
+.soon-modes { display: flex; gap: .4rem; flex-wrap: wrap; margin: 1.25rem 0 .5rem; }
+.soon-modes button {
+  padding: .45rem 1rem; border: 0; border-radius: 999px; background: var(--panel-2); font-weight: 800; font-size: .92rem;
+}
+.soon-modes button:hover { background: #3a3442; }
+.soon-modes button[aria-selected="true"] { background: var(--red); color: #fff; }
+.soon-group h3 { margin: 1.75rem 0 .8rem; font-size: 1.1rem; font-weight: 800; }
+.soon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); gap: 1rem; }
+.soon-card {
+  --accent: var(--red-soft);
+  position: relative; min-height: 10.5rem; border-radius: 8px; overflow: hidden; background: var(--panel);
+}
+.soon-card.skeleton { background: var(--panel-2); }
+.soon-open {
+  display: grid; grid-template-columns: 7.25rem 1fr; width: 100%; height: 100%;
+  padding: 0; border: 0; background: none; text-align: left;
+}
+.soon-open:hover { background: #24202b; }
+.soon-open img { width: 100%; height: 100%; min-height: 10.5rem; object-fit: cover; background: var(--panel-2); }
+.soon-body { display: flex; flex-direction: column; gap: .2rem; padding: .8rem 2.9rem .8rem .95rem; min-width: 0; }
+.soon-when { font-size: .85rem; color: var(--muted); line-height: 1.35; }
+.soon-when strong { color: var(--accent); font-weight: 800; }
+.soon-when em { font-style: normal; display: block; font-size: .78rem; }
+.soon-title { font-weight: 800; font-size: 1rem; line-height: 1.3; margin-top: .15rem;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.soon-studio { color: var(--accent); font-size: .82rem; font-weight: 700; }
+.soon-meta { color: var(--muted); font-size: .8rem; }
+.soon-genres { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: auto; padding-top: .45rem; }
+.soon-genres span {
+  padding: .05rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 800;
+  background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent);
+}
+.soon-card .save { top: .5rem; right: .5rem; left: auto; }
+.soon-play {
+  position: absolute; right: .5rem; bottom: .5rem; width: 2.2rem; height: 2.2rem; display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: var(--red); color: #fff;
+}
+.soon-play:hover { background: var(--red-hot); }
+.soon-play svg { width: 1.3rem; height: 1.3rem; }
+
+/* ---------- Detail extras: tracking, trailer, links ---------- */
+.d-section h3 { font-size: 1rem; margin: 1.5rem 0 .5rem; }
+.track {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .8rem 1rem;
+  margin-top: 1.25rem; padding: 1rem; border-radius: 10px; background: var(--panel-2);
+}
+.track label { display: flex; flex-direction: column; gap: .3rem; font-size: .8rem; font-weight: 700; color: var(--muted); }
+.track .wide { grid-column: 1 / -1; }
+.track select, .track input, .track textarea {
+  font: inherit; font-size: .95rem; color: var(--text); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 8px; padding: .45rem .6rem;
+}
+.track textarea { resize: vertical; }
+.prog { display: flex; align-items: center; gap: .5rem; color: var(--text); }
+.prog input { width: 4.5rem; }
+.trailer-missing {
+  padding: 1.25rem; border-radius: 8px; background: var(--panel-2); color: var(--muted);
+}
+.trailer-missing p { margin: 0 0 .75rem; }
+.trailer-missing.is-loading p { margin: 0; }
+.links ul { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.links a {
+  display: inline-block; padding: .4rem .9rem; border-radius: 999px; background: var(--panel-2);
+  color: var(--text); text-decoration: none; font-weight: 700; font-size: .88rem;
+}
+.links a:hover { background: #3a3442; }
+.file-btn { position: relative; cursor: pointer; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.file-btn:focus-within { outline: 3px solid var(--red-hot); outline-offset: 2px; }
+@media (max-width: 720px) {
+  .soon-grid { grid-template-columns: 1fr; }
+}
+.track .btn-ghost, .trailer-missing .btn-ghost { background: #3d3746; }
+.track .btn-ghost:hover, .trailer-missing .btn-ghost:hover { background: var(--red); color: #fff; }
