@@ -1,5 +1,0 @@
-# Netlify settings. When the site lives in the anime-site folder of a bigger repo,
-# set "Base directory" to anime-site in Netlify's site settings.
-[build]
-  publish = "."
-  functions = "netlify/functions"

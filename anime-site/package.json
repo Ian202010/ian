@@ -2,9 +2,13 @@
   "name": "ianime",
   "private": true,
   "type": "module",
-  "description": "Ianime anime discovery page. Dependencies are only for the optional AI search function.",
-  "dependencies": {
+  "description": "Ianime anime discovery page. The site itself needs no build; this only rebuilds the optional AI module.",
+  "scripts": {
+    "build:ai": "esbuild ai/identify.ts --bundle --format=esm --platform=browser --target=es2020 --minify --legal-comments=none --outfile=vendor/claude-identify.js"
+  },
+  "devDependencies": {
     "@anthropic-ai/sdk": "1.16.0",
+    "esbuild": "0.25.10",
     "zod": "4.6.7"
   }
 }

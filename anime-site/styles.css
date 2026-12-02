@@ -459,3 +459,18 @@ dialog[open] { animation: pop .18s ease-out; }
 
 /* let the detail column shrink so scrolling rows (tabs) stay inside the window */
 .d-wrap > div { min-width: 0; }
+
+/* ---------- Visitor's own AI key ---------- */
+.ai-key { margin-top: 1rem; border-top: 1px solid #4a2228; padding-top: .8rem; }
+.ai-key summary { cursor: pointer; font-weight: 800; font-size: .92rem; }
+.ai-state { display: inline-block; margin-left: .4rem; padding: 0 .5rem; border-radius: 999px; background: var(--panel-2); color: var(--muted); font-size: .75rem; }
+.ai-state.on { background: #1f6f3d; color: #fff; }
+.ai-key-body { max-width: 42rem; }
+.ai-key-body p { color: #d8d2da; font-size: .9rem; margin: .6rem 0; }
+.ai-key-form label { display: block; font-size: .8rem; font-weight: 700; color: var(--muted); margin: .4rem 0 .3rem; }
+.ai-key-row { display: flex; gap: .5rem; flex-wrap: wrap; }
+.ai-key-row input {
+  flex: 1 1 14rem; min-width: 0; font: inherit; color: var(--text); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 8px; padding: .5rem .7rem;
+}
+.ai-key .btn-ghost { background: #3d3746; }

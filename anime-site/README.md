@@ -13,20 +13,21 @@ Japanese, Spanish and English voice actors, opening and ending songs, and offici
 shows a clean title card.
 
 **"Can't remember the name?" bar:** describe what you remember (English or Spanish). It always searches
-by genres, tags, decade, format, character names and title words. If the AI function below is set up,
-Claude also suggests matches with a short reason for each.
+by genres, tags, decade, format, character names and title words, for free, for everyone.
+
+**AI suggestions are independent of the site owner.** Any visitor can add their own Anthropic API key in the
+bar's "AI suggestions" panel. The key stays in that visitor's browser, requests go straight from their
+browser to Anthropic, and they're billed to that visitor's key. The site has no server, no shared key,
+and no cost for the owner.
 
 ## Files
 
 - `index.html`, `styles.css`, `app.js` — the site (no build step). Data from [Jikan](https://jikan.moe) (MyAnimeList) and [AniList](https://anilist.co).
-- `netlify/functions/identify.mts` — optional AI search (`/api/identify`), runs on Netlify so your API key stays private.
-- `netlify.toml`, `package.json` — Netlify settings and the function's dependencies.
+- `ai/identify.ts` — the AI search source (Claude, visitor's own key).
+- `vendor/claude-identify.js` — the bundled AI search; only downloaded when a visitor uses AI.
+- `package.json` — `npm install && npm run build:ai` rebuilds the bundle after changing `ai/identify.ts`.
 
 ## Publish
 
-1. On [Netlify](https://app.netlify.com), add a new site from this GitHub repo. Set **Base directory** to `anime-site`.
-2. Optional, for AI search: in **Site configuration → Environment variables**, add `ANTHROPIC_API_KEY`
-   with a key from [console.anthropic.com](https://console.anthropic.com). Each search costs a fraction of a cent;
-   set a monthly spend limit in the Anthropic Console. Without a key the bar still works with keyword search.
-
-Opening `index.html` directly, or hosting on GitHub Pages, works too; only the AI suggestions need Netlify.
+Any static host works: GitHub Pages, Netlify, Vercel, Cloudflare Pages. No environment variables or keys are needed.
+The AI panel needs the page served over http(s); opening `index.html` straight from disk disables only that panel.

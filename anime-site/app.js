@@ -1253,7 +1253,7 @@ new MutationObserver(() => {
 
 /* ---------- "Can't remember the name?" finder ---------- */
 // Free mode: turns words in the description into AniList genres and tags, decades, formats,
-// character names and title words. AI mode (if the site has the /api/identify function) asks Claude.
+// character names and title words. AI mode asks Claude with the visitor's own API key (see below).
 const Q_TAGLIST = `query { MediaTagCollection { name category isAdult } GenreCollection }`;
 const Q_FIND = `query ($tags: [String], $genres: [String], $formats: [MediaFormat], $from: FuzzyDateInt, $to: FuzzyDateInt) {
   Page(perPage: 12) { media(type: ANIME, isAdult: false, tag_in: $tags, genre_in: $genres, format_in: $formats,
@@ -1280,6 +1280,8 @@ const HINTS = {
   "super power": "Super Power", poderes: "Super Power", superhero: "Superhero", "martial art": "Martial Arts",
   "artes marciales": "Martial Arts", sword: "Swordplay", espada: "Swordplay", assassin: "Assassins", asesino: "Assassins",
   survival: "Survival", supervivencia: "Survival", "death game": "Death Game", "body swap": "Body Swapping",
+  "swap bodies": "Body Swapping", "swapped bodies": "Body Swapping", "switch bodies": "Body Swapping",
+  "intercambia cuerpo": "Body Swapping", "intercambian cuerpo": "Body Swapping", "cambian de cuerpo": "Body Swapping",
   amnesia: "Amnesia", doctor: "Medicine", office: "Workplace", trabajo: "Workplace", romance: "Romance",
   love: "Romance", amor: "Romance", funny: "Comedy", comedy: "Comedy", comedia: "Comedy", scary: "Horror",
   horror: "Horror", terror: "Horror", miedo: "Horror", sad: "Drama", triste: "Drama", mystery: "Mystery",
@@ -1333,7 +1335,7 @@ function readMemory(text, lists) {
   const quoted = text.match(/["“']([^"”']{3,40})["”']/)?.[1] || null;
   return { genres: genres.slice(0, 2), tags: tags.slice(0, 4), from, to, formats, names, quoted };
 }
-const mem = { req: 0, ai: null };
+const mem = { req: 0 };
 async function findFromMemory(text) {
   const req = ++mem.req;
   const out = $("mem-results");
@@ -1348,7 +1350,9 @@ async function findFromMemory(text) {
         soonCard(it.a, `<span class="conf conf-${it.confidence}">${cap(it.confidence)} match</span> ${esc(it.why)}`)).join("")}</div>
         ${groups.ai.follow_up ? `<p class="note">To narrow it down: ${esc(groups.ai.follow_up)}</p>` : ""}</section>`;
     } else if (groups.ai?.pending) {
-      html += `<p class="note">Asking the AI…</p>`;
+      html += `<p class="note">Asking Claude with your key…</p>`;
+    } else if (groups.ai?.error) {
+      html += `<p class="note">AI search: ${esc(groups.ai.error)}</p>`;
     }
     if (groups.matches.length) {
       html += `<section class="soon-group"><h3>${groups.ai?.items?.length ? "More possible matches" : "Possible matches"}</h3><div class="soon-grid">${groups.matches.slice(0, 12).map((it) =>
@@ -1371,15 +1375,14 @@ async function findFromMemory(text) {
     groups.matches = [...score.values()].sort((x, y) => y.points - x.points || (y.a.popularity || 0) - (x.a.popularity || 0));
   };
   const tryAI = async () => {
-    if (mem.ai === false || !/^https?:/.test(location.protocol)) return;
+    const key = getAIKey();
+    if (!key) return; // AI is optional: each visitor can add their own Claude key
     groups.ai = { pending: true };
     render();
     try {
-      const res = await fetch("api/identify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ memory: text }) });
-      if (res.status === 404 || res.status === 405 || res.status === 503) { mem.ai = false; groups.ai = null; return; }
-      const data = await res.json();
-      if (!res.ok) { groups.ai = { items: [], follow_up: data.error || "" }; return; }
-      mem.ai = true;
+      // Loaded only when needed. Talks straight from this browser to Anthropic with the visitor's key.
+      const { identify } = await import("./vendor/claude-identify.js");
+      const data = await identify(key, text);
       const items = [];
       for (const c of data.candidates || []) {
         let found = null;
@@ -1392,8 +1395,9 @@ async function findFromMemory(text) {
         if (found) items.push({ a: fromAni(found), why: c.why, confidence: c.confidence });
       }
       groups.ai = { items, follow_up: data.follow_up };
-    } catch {
-      groups.ai = null;
+    } catch (err) {
+      groups.ai = { items: [], error: err?.message || "The AI search didn't work this time." };
+      if (err?.code === "auth") $("ai-key").open = true;
     } finally {
       render();
     }
@@ -1415,16 +1419,22 @@ async function findFromMemory(text) {
     if (h.genres.length || h.tags.length || h.from || h.formats) {
       jobs.push((async () => {
         let tags = [...h.tags], genres = [...h.genres];
-        // AniList needs every listed genre and tag to match, so loosen the search until it finds shows.
+        const labelFor = () => [...genres, ...tags,
+          h.from ? `${String(h.from).slice(0, 4)}–${h.to ? String(h.to).slice(0, 4) : "now"}` : null,
+          h.formats ? "movie" : null].filter(Boolean).join(", ");
+        // AniList needs every listed genre and tag to match, so loosen the search step by step,
+        // but keep the most specific results found rather than drifting into "just popular shows".
+        let best = null;
         for (let attempt = 0; attempt < 6; attempt++) {
           const d = await anilist(Q_FIND, { tags: tags.length ? tags : null, genres: genres.length ? genres : null, formats: h.formats, from: h.from, to: h.to }).catch(() => null);
           const list = d?.Page.media || [];
-          if (list.length >= 3 || (!tags.length && !genres.length)) {
-            const label = [...genres, ...tags, h.from ? `${String(h.from).slice(0, 4)}–${h.to ? String(h.to).slice(0, 4) : "now"}` : null, h.formats ? "movie" : null].filter(Boolean).join(", ");
-            list.forEach((m, i) => addMatch(m, label || "your description", 6 - i * 0.3 + tags.length + genres.length));
-            break;
-          }
+          if (list.length && !best) best = { list, label: labelFor(), strength: tags.length + genres.length };
+          if (list.length >= 3) { best = { list, label: labelFor(), strength: tags.length + genres.length }; break; }
+          if (!tags.length && !genres.length) break;
           if (tags.length) tags.pop(); else genres.pop();
+        }
+        if (best && (best.strength || h.from || h.formats)) {
+          best.list.forEach((m, i) => addMatch(m, best.label, 6 - i * 0.3 + best.strength));
         }
       })());
     }
@@ -1435,6 +1445,40 @@ async function findFromMemory(text) {
   render();
   await Promise.all([tryAI(), tryFree()]);
 }
+// Visitor's own Claude API key: stays in this browser (localStorage), sent only to Anthropic.
+const AI_KEY = "ianime.anthropicKey";
+let aiKeyMemory = "";
+function getAIKey() {
+  try { return localStorage.getItem(AI_KEY) || aiKeyMemory; } catch { return aiKeyMemory; }
+}
+function showAIKeyState() {
+  const has = !!getAIKey();
+  $("ai-key-status").textContent = has
+    ? "AI suggestions are on. Your key is saved only in this browser."
+    : "AI suggestions are off. Keyword search still works for everyone.";
+  $("ai-key-remove").hidden = !has;
+  $("ai-key-state").textContent = has ? "On" : "Off";
+  $("ai-key-state").classList.toggle("on", has);
+}
+$("ai-key-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const key = $("ai-key-input").value.trim();
+  if (!/^sk-ant-[\w-]{20,}$/.test(key)) {
+    $("ai-key-status").textContent = "That doesn't look like an Anthropic API key. It starts with sk-ant-.";
+    return;
+  }
+  aiKeyMemory = key;
+  try { localStorage.setItem(AI_KEY, key); } catch {}
+  $("ai-key-input").value = "";
+  showAIKeyState();
+});
+$("ai-key-remove").addEventListener("click", () => {
+  aiKeyMemory = "";
+  try { localStorage.removeItem(AI_KEY); } catch {}
+  showAIKeyState();
+});
+showAIKeyState();
+
 $("mem-form").addEventListener("submit", (e) => {
   e.preventDefault();
   const text = $("mem-input").value.trim();

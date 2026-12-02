@@ -75,6 +75,22 @@
         <button type="button">girl swaps bodies with a boy from the countryside</button>
         <button type="button">chico que reencarna como un slime en otro mundo</button>
       </div>
+      <details class="ai-key" id="ai-key">
+        <summary>AI suggestions with your own Claude key <span class="ai-state" id="ai-key-state">Off</span></summary>
+        <div class="ai-key-body">
+          <p>For smarter matches, add your own Anthropic API key. Searches then go straight from your browser to Anthropic and are billed to your key, usually a fraction of a cent each. This site never sees or stores your key on a server.</p>
+          <p>Get a key at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>, and set a spend limit there. Only add a key on your own device.</p>
+          <form class="ai-key-form" id="ai-key-form">
+            <label for="ai-key-input">Your Anthropic API key</label>
+            <div class="ai-key-row">
+              <input id="ai-key-input" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
+              <button class="btn btn-ghost btn-sm" type="submit">Save in this browser</button>
+            </div>
+          </form>
+          <p class="note" id="ai-key-status" aria-live="polite"></p>
+          <button class="btn btn-ghost btn-sm" id="ai-key-remove" type="button" hidden>Remove my key</button>
+        </div>
+      </details>
       <div id="mem-results" class="mem-results" aria-live="polite" hidden></div>
     </section>
 
