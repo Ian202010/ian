@@ -719,6 +719,39 @@ async function findTrailer(a, req) {
   }
 }
 
+/* ---------- Earning: support link and "Buy & read" shopping links (settings in config.js) ---------- */
+const CONFIG = window.IANIME_CONFIG || {};
+// only real web addresses are used
+const cfgUrl = (u) => (typeof u === "string" && /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : "");
+const AMAZON_STORE = /^www\.amazon\.[a-z.]{2,8}$/i.test(CONFIG.amazonStore || "") ? CONFIG.amazonStore : "www.amazon.com";
+const AMAZON_TAG = /^[\w-]{1,40}$/.test(CONFIG.amazonTag || "") ? CONFIG.amazonTag : "";
+function amazonLink(query) {
+  return `https://${AMAZON_STORE}/s?k=${encodeURIComponent(query)}${AMAZON_TAG ? `&tag=${encodeURIComponent(AMAZON_TAG)}` : ""}`;
+}
+function shopHTML(a) {
+  const t = displayTitle(a);
+  const src = String(a.source || "").toLowerCase();
+  const read = src.includes("light novel") ? ["Read the light novel", `${t} light novel`]
+    : src.includes("novel") ? ["Read the novel", `${t} novel`]
+    : src.includes("manga") || src.includes("web") || !src ? ["Read the manga", `${t} manga`] : null;
+  const links = [read, ["Blu-ray & DVD", `${t} Blu-ray`], ["Figures & merch", `${t} figure`]].filter(Boolean);
+  return `<div class="d-section links shop"><h3>Buy &amp; read</h3><ul>${links.map(([label, q]) =>
+    `<li><a href="${esc(amazonLink(q))}" target="_blank" rel="sponsored noopener">${esc(label)}</a></li>`).join("")}</ul>
+    ${AMAZON_TAG ? `<p class="where-note">Ianime may earn a commission from these links, at no extra cost to you.</p>` : ""}</div>`;
+}
+(function setUpEarning() {
+  const support = cfgUrl(CONFIG.supportUrl);
+  for (const id of ["support-top", "support-foot"]) {
+    const el = document.getElementById(id);
+    if (!el || !support) continue;
+    el.href = support;
+    el.hidden = false;
+    if (CONFIG.supportLabel && id === "support-foot") el.lastChild.textContent = ` ${String(CONFIG.supportLabel).slice(0, 40)}`;
+  }
+  const note = document.getElementById("affiliate-note");
+  if (note) note.hidden = !AMAZON_TAG;
+})();
+
 function summaryHTML(a) {
   const t = displayTitle(a);
   const wiki = (a.external || []).find((x) => /wikipedia\.org/i.test(x.url || ""));
@@ -833,6 +866,7 @@ function renderDetail(a, partial) {
               : `<p>${partial ? "Checking streaming services…" : "No official streaming links listed yet."}</p>`}
           </div>
           ${summaryHTML(a)}
+          ${shopHTML(a)}
           ${relationsHTML(a)}
           <div class="recs" id="d-recs"></div>
         </div>

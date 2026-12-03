@@ -34,6 +34,7 @@
       </button>
     </form>
     <div class="top-actions">
+      <a class="support-btn" id="support-top" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span>Support</span></a>
       <button type="button" class="icon-btn" id="search-toggle" aria-label="Show search" aria-expanded="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
       </button>
@@ -246,6 +247,7 @@
     <div class="foot-brand">
       <a class="logo" href="./" aria-label="Ianime home">I<span>anime</span></a>
       <p class="foot-tag">Find your next anime, or the one you can't remember the name of.</p>
+      <a class="btn btn-ghost btn-sm support-foot" id="support-foot" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg> Support Ianime</a>
     </div>
     <nav class="foot-nav" aria-label="Browse">
       <p class="menu-group">Browse</p>
@@ -259,6 +261,7 @@
       <p class="menu-group">About</p>
     <p>Anime info from <a href="https://jikan.moe" target="_blank" rel="noopener">Jikan</a> (MyAnimeList data) and <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Ianime doesn't host videos; "Where to watch" links go to official streaming services. Your watchlist is saved in this browser only.</p>
     <p><strong>Privacy:</strong> Ianime has no accounts, ads or tracking. Your watchlist and, if you add one, your Claude API key are stored only in this browser. Searches go directly from your browser to the anime databases (and to Anthropic when you use AI with your key).</p>
+    <p id="affiliate-note" hidden><strong>Shopping links:</strong> "Buy & read" links go to Amazon. As an Amazon Associate, Ianime earns from qualifying purchases, at no extra cost to you.</p>
     </div>
   </footer>
 
@@ -269,6 +272,7 @@
     <div id="d-body"></div>
   </dialog>
 
+  <script src="config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

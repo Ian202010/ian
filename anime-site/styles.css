@@ -752,3 +752,16 @@ a[target="_blank"]:not(.btn)::after {
 .studio-link:hover { color: #fff; }
 .facts li.origin { color: #ffd39a; }
 @media (max-width: 640px) { .order-item { grid-template-columns: 1.4rem auto 1fr; gap: .6rem; } }
+
+/* ---------- Support button ---------- */
+.support-btn {
+  display: inline-flex; align-items: center; gap: .4rem; min-height: 40px; padding: 0 .95rem; margin-right: .25rem;
+  border-radius: 999px; background: var(--panel-2); color: var(--text); font-weight: 800; font-size: .9rem; text-decoration: none;
+  transition: background-color .15s ease, transform .12s ease;
+}
+.support-btn svg, .support-foot svg { width: 1.05rem; height: 1.05rem; color: var(--red-soft); }
+.support-btn:hover { background: #3a3442; }
+.support-btn:active { transform: scale(.96); }
+.support-btn::after, .support-foot::after { display: none !important; }
+.support-foot { margin-top: 1rem; }
+@media (max-width: 720px) { .support-btn span { display: none; } .support-btn { padding: 0; width: 44px; height: 44px; justify-content: center; margin-right: 0; } }
