@@ -42,4 +42,4 @@ Animemory is a free anime guide: what's airing in Japan this week, what's coming
 
 - Name: Animemory (renamed from Ianime before launch: that name is used by a pirate streaming site). Wordmark: "ANIMEMORY" in heavy wide capitals, "MEMORY" in red.
 - The owner's reference: hianime's home page (spotlight and numbered trending row), in red. Dark theme with a red accent.
-- Visual direction chosen by the owner: "Eyecatch" (TV-anime title cards: flat red/ink/yellow fields, huge heavy type, outlined rank numerals, a title-card wipe).
+- Visual direction chosen by the owner: "Eyecatch" (TV-anime title cards: flat crimson/wine fields on warm black, heavy type, outlined rank numerals, a title-card wipe). Later refined at the owner's request: display font changed to Bricolage Grotesque in sentence case, palette changed to deep crimson, warm black and soft gold (gold only for scores and "now").

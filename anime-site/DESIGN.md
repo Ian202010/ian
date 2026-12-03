@@ -2,58 +2,56 @@
 name: Animemory
 description: A free anime guide that opens every section like a TV-anime eyecatch card.
 colors:
-  ink: "#0e0c0f"
-  ink-2: "#18151a"
-  ink-3: "#242026"
-  ink-4: "#302b32"
-  line: "#36303a"
+  ink: "#120c0e"
+  ink-2: "#1c1316"
+  ink-3: "#2a1b1f"
+  ink-4: "#3a262b"
+  line: "#3b2a2e"
   line-strong: "#4a434e"
-  paper: "#f7f3ee"
-  paper-2: "#d9d3d0"
-  muted: "#a9a1a6"
+  paper: "#f8efe9"
+  paper-2: "#dccdc8"
+  muted: "#ae9d9f"
   white: "#ffffff"
-  red: "#e3242b"
-  red-press: "#c41b22"
-  red-text: "#ff7b80"
-  red-deep: "#7c0f14"
-  yellow: "#ffd23f"
-  yellow-ink: "#2a2000"
+  red: "#b3121c"
+  red-press: "#940e17"
+  red-bright: "#ec3a41"
+  wine: "#2a1216"
+  wine-text: "#ffd9d6"
+  red-text: "#ff8a86"
+  red-deep: "#5e0a10"
+  yellow: "#e8b04b"
+  yellow-ink: "#1a0e00"
   green: "#3ecf7a"
 typography:
   display:
-    fontFamily: "Archivo, Zen Kaku Gothic New, system-ui, sans-serif"
+    fontFamily: "Bricolage Grotesque, Zen Kaku Gothic New, system-ui, sans-serif"
     fontSize: "clamp(2.1rem, 4.3vw, 3.9rem)"
-    fontWeight: 900
+    fontWeight: 800
     lineHeight: 0.95
-    letterSpacing: "-0.01em"
-    fontVariation: "'wdth' 125"
+    letterSpacing: "-0.025em"
   display-band:
-    fontFamily: "Archivo, Zen Kaku Gothic New, system-ui, sans-serif"
+    fontFamily: "Bricolage Grotesque, Zen Kaku Gothic New, system-ui, sans-serif"
     fontSize: "clamp(2.2rem, 5.6vw, 4.4rem)"
-    fontWeight: 900
+    fontWeight: 800
     lineHeight: 0.95
-    letterSpacing: "-0.01em"
-    fontVariation: "'wdth' 125"
+    letterSpacing: "-0.025em"
   numeral:
-    fontFamily: "Archivo, Zen Kaku Gothic New, system-ui, sans-serif"
+    fontFamily: "Bricolage Grotesque, Zen Kaku Gothic New, system-ui, sans-serif"
     fontSize: "clamp(6.5rem, 15vw, 9rem)"
-    fontWeight: 900
+    fontWeight: 800
     lineHeight: 0.78
-    fontVariation: "'wdth' 125"
     fontFeature: "'tnum' 1"
   headline:
-    fontFamily: "Archivo, Zen Kaku Gothic New, system-ui, sans-serif"
+    fontFamily: "Bricolage Grotesque, Zen Kaku Gothic New, system-ui, sans-serif"
     fontSize: "clamp(1.8rem, 4.4vw, 3rem)"
-    fontWeight: 900
+    fontWeight: 800
     lineHeight: 0.95
-    letterSpacing: "-0.01em"
-    fontVariation: "'wdth' 125"
+    letterSpacing: "-0.025em"
   title:
-    fontFamily: "Archivo, Zen Kaku Gothic New, system-ui, sans-serif"
+    fontFamily: "Bricolage Grotesque, Zen Kaku Gothic New, system-ui, sans-serif"
     fontSize: "1.2rem"
-    fontWeight: 900
+    fontWeight: 800
     lineHeight: 1
-    fontVariation: "'wdth' 125"
   body:
     fontFamily: "Zen Kaku Gothic New, system-ui, sans-serif"
     fontSize: "1rem"
@@ -70,11 +68,9 @@ typography:
     fontWeight: 700
     lineHeight: 1.4
   nav-group:
-    fontFamily: "Archivo, Zen Kaku Gothic New, system-ui, sans-serif"
+    fontFamily: "Bricolage Grotesque, Zen Kaku Gothic New, system-ui, sans-serif"
     fontSize: "0.78rem"
     fontWeight: 800
-    letterSpacing: "0.04em"
-    fontVariation: "'wdth' 125"
 rounded:
   tag: "3px"
   control: "6px"
@@ -131,14 +127,14 @@ components:
     rounded: "{rounded.card}"
     padding: "clamp(1rem, 2.4vw, 1.6rem) clamp(1.1rem, 3vw, 2rem)"
   band-paper:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.wine}"
+    textColor: "{colors.wine-text}"
     typography: "{typography.display-band}"
     rounded: "{rounded.card}"
     padding: "clamp(1rem, 2.4vw, 1.6rem) clamp(1.1rem, 3vw, 2rem)"
   band-yellow:
-    backgroundColor: "{colors.yellow}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.wine}"
+    textColor: "{colors.wine-text}"
     typography: "{typography.display-band}"
     rounded: "{rounded.card}"
     padding: "clamp(1rem, 2.4vw, 1.6rem) clamp(1.1rem, 3vw, 2rem)"
@@ -191,32 +187,34 @@ components:
 
 **Creative North Star: "The Eyecatch Card"**
 
-Animemory behaves like the commercial-break card in a TV anime: a flat field of colour, one enormous heavy word, a number, and a hard wipe in and out. The whole page is built from that one move. Each section opens on a flat band (red, paper or yellow) carrying its name in wide black capitals and, where there is a count, a giant outlined numeral. Between bands the ground is warm ink, and content sits on it in plain, dense rows and grids of posters.
+Animemory behaves like the commercial-break card in a TV anime: a flat field of colour, one enormous heavy word, a number, and a hard wipe in and out. The whole page is built from that one move. Each section opens on a flat band (deep crimson or dark wine) carrying its name in a heavy modern grotesque, in normal sentence case and, where there is a count, a giant outlined numeral. Between bands the ground is warm near-black, and content sits on it in plain, dense rows and grids of posters.
 
 The system is loud at the edges and quiet in the middle. The bands, the hero card and the wipe spend all the colour; the poster grids, schedules and tracker rows are near-monochrome ink panels so the cover art carries the colour there. Density is high: this is a catalogue people scan, not a brochure people read.
 
 Depth is flat. Fields are stacked, not floated; there is no glass and no glow. The only motion with a personality is the title-card wipe; everything else is short, decisive and settles fast.
 
 **Key Characteristics:**
-- Flat colour bands open every section; red is the shell colour, yellow marks "now / next / yours".
-- Archivo Black at 125% width, set huge, tight and uppercase, against a calm Zen Kaku Gothic New body.
+- Flat colour bands open every section; deep crimson is the shell colour, soft gold marks scores and "now / next / yours".
+- Bricolage Grotesque 800, set big and tight in sentence case, against a calm Zen Kaku Gothic New body.
 - Giant outlined numerals for ranks, counts and episode numbers.
 - Square-ish corners (6px controls, 8px cards and bands, 10px for the hero card and dialog).
-- The red title-card wipe with a yellow leading bar is the signature transition.
+- The crimson title-card wipe with a gold leading bar is the signature transition.
 
 ## Colors
 
-Three loud flat fields (signal red, paper, card yellow) on a warm, faintly violet ink ground.
+Two flat fields (deep crimson and dark wine) on a warm near-black ground, with soft gold used sparingly for scores and "now".
 
 ### Primary
-- **Signal Red** (`red`): the committed shell colour. Hero card, red section bands, selected tabs, the primary button, official "where to watch" links, the wipe card, progress bars, the "MEMORY" half of the wordmark. White text only on it.
+- **Deep Crimson** (`red`): the committed shell colour. Hero card, red section bands, selected tabs, the primary button, official "where to watch" links, the wipe card, progress bars, the "MEMORY" half of the wordmark. White text only on it.
 - **Pressed Red** (`red-press`): hover and pressed state for every red control, and the rotated ink-red band cut across the hero card's lower corner.
 - **Red for Words** (`red-text`): red when it has to be read on ink (links, studio names, roles, episode numbers, nav group labels). Never used as a fill.
+- **Bright Red** (`red-bright`): the brand red when it is large type on ink: the "memory" half of the wordmark, top-three rank strokes, the hover fill of a rank numeral. Never small text.
 - **Deep Red** (`red-deep`): a dark backing for poster placeholders in the hero stack and the "main story" role pill.
 
 ### Secondary
-- **Card Yellow** (`yellow`): the "now / next / yours" signal. The On-air band, the selected day, scores, watchlist badge, "ready" episode notes, the yellow wipe bar, focus rings, text selection and caret. Ink text only on it.
-- **Yellow Ink** (`yellow-ink`): subtitle text inside the yellow band, so secondary copy stays legible without going grey.
+- **Soft Gold** (`yellow`): the "now / next / yours" signal, used sparingly. The selected day, scores, watchlist badge, "ready" episode notes, the yellow wipe bar, focus rings, text selection and caret. Ink text only on it.
+- **Gold Ink** (`yellow-ink`): text on gold fills (score badges, the selected day).
+- **Wine** (`wine`) and **Wine Text** (`wine-text`): the dark band field for Trending and On air, with its pale rose text.
 
 ### Tertiary
 - **Match Green** (`green`): only the "high confidence" pill on memory-search results.
@@ -228,41 +226,41 @@ Three loud flat fields (signal red, paper, card yellow) on a warm, faintly viole
 - **Control Hover Ink** (`ink-4`): hover for anything on `ink-3`, progress-bar track, count pills.
 - **Rule Line** (`line`): 1px hairlines and inset outlines on panels and controls.
 - **Strong Rule** (`line-strong`): the hover state of a hairline (panel hover outline, chip hover border, scrollbar thumb).
-- **Paper** (`paper`): primary text on ink and the paper band ground; also the hover fill for arrows, close and save buttons.
+- **Paper** (`paper`): primary text on ink, a warm off-white; also the hover fill for arrows, close and save buttons.
 - **Dim Paper** (`paper-2`): secondary text, synopsis, sub-lines, unselected tabs; the outline colour of trending numerals.
-- **Muted** (`muted`): captions, field labels, metadata (7.6:1 on ink).
+- **Muted** (`muted`): captions, field labels, metadata.
 - **White** (`white`): text on red only. Paper is reserved for ink grounds; on red the text goes pure white.
 
 ### Named Rules
-**The Three Fields Rule.** A colour field is red, paper or yellow, never a tint, gradient or blend of them. A section band picks one field; it does not mix two.
+**The Two Fields Rule.** A colour field is deep crimson or dark wine, never a tint, gradient or blend of them. A section band picks one field; it does not mix two.
 
-**The Yellow Means Now Rule.** Yellow marks what is current or personal: today's broadcast, the selected day, a score, an episode that is ready, a saved count, keyboard focus. Do not use it as decoration or as a second primary.
+**The Gold Means Now Rule.** Gold marks what is current or personal: today's broadcast, the selected day, a score, an episode that is ready, a saved count, keyboard focus. Do not use it as decoration, as a band, or as a second primary.
 
-**The White on Red Rule.** Text on a red field is pure white (4.6:1). Red text on ink uses `red-text`, never `red`.
+**The White on Red Rule.** Text on a crimson field is pure white (about 7:1). Red text on ink uses `red-text`, never `red`.
 
 ## Typography
 
-**Display Font:** Archivo, self-hosted as a cut-down instance fixed at 125% width with weights 800–900 only (about 24 KB), falling back to Zen Kaku Gothic New, then system-ui
+**Display Font:** Bricolage Grotesque, self-hosted as a cut-down instance fixed at weight 800 with the optical-size axis kept (about 38 KB latin), falling back to Zen Kaku Gothic New, then system-ui
 **Body Font:** Zen Kaku Gothic New (400, 500, 700), falling back to system-ui
 **Label/Mono Font:** none; labels use the body face at 700
 
-**Character:** a black, expanded grotesque shouted at title-card scale, against a quiet Japanese gothic that reads cleanly in English and Spanish at small sizes. Both faces are self-hosted.
+**Character:** a heavy, slightly quirky modern grotesque set big and tight in sentence case, against a quiet Japanese gothic that reads cleanly in English and Spanish at small sizes. Both faces are self-hosted.
 
 ### Hierarchy
-- **Display** (900, 125% width, clamp(2.1rem, 4.3vw, 3.9rem), 0.95, uppercase): the hero card headline only.
-- **Display Band** (900, 125% width, clamp(2.2rem, 5.6vw, 4.4rem), 0.95, uppercase): section names inside eyecatch bands. Outside a band, section titles drop to clamp(1.9rem, 3.6vw, 2.9rem).
-- **Numeral** (900, 125% width, clamp(6.5rem, 15vw, 9rem), 0.78, tabular): outlined trending ranks. Band counts run clamp(3rem, 8vw, 6rem) at 0.8; spotlight ranks 3.4rem.
-- **Headline** (900, 125% width, clamp(1.8rem, 4.4vw, 3rem), 0.95, uppercase): the show title in the details dialog. The wipe card's title runs clamp(1.8rem, 5vw, 3.6rem).
-- **Title** (900, 125% width, 1.05-1.2rem, 1.0, uppercase): sub-sections (tracker groups, coming-soon months, dialog sections).
+- **Display** (800, clamp(2.1rem, 4.3vw, 3.9rem), 0.95): the hero card headline only.
+- **Display Band** (800, clamp(2.2rem, 5.6vw, 4.4rem), 0.95): section names inside eyecatch bands. Outside a band, section titles drop to clamp(1.9rem, 3.6vw, 2.9rem).
+- **Numeral** (800, clamp(6.5rem, 15vw, 9rem), 0.78, tabular): outlined trending ranks. Band counts run clamp(3rem, 8vw, 6rem) at 0.8; spotlight ranks 3.4rem.
+- **Headline** (800, clamp(1.8rem, 4.4vw, 3rem), 0.95): the show title in the details dialog. The wipe card's title runs clamp(1.8rem, 5vw, 3.6rem).
+- **Title** (800, 1.05-1.2rem, 1.0): sub-sections (tracker groups, coming-soon months, dialog sections).
 - **Body** (400, 1rem, 1.6): running text. Synopsis and long notes cap at 68ch; the hero lead caps at 52ch.
 - **Body Strong** (700, 0.84-1.15rem, 1.3-1.35): show names on cards, buttons, chips, tabs. Clamped to two lines on cards.
 - **Label** (700, 0.74-0.8rem): field labels, dt terms and metadata in `muted`. Sentence case.
-- **Nav Group** (Archivo 800, 125% width, 0.78rem, 0.04em, uppercase, `red-text`): group headings inside the menu and footer navigation only.
+- **Nav Group** (Bricolage Grotesque 800, 0.78rem, `red-text`): group headings inside the menu and footer navigation only.
 
 ### Named Rules
-**The One Voice Rule.** Display type is always Archivo at weight 900 (800 only for times, scores and nav groups), 125% width, tight leading (0.78-1.0) and uppercase for words. Never set it light, never at normal width, never in sentence case for a heading.
+**The One Voice Rule.** Display type is always Bricolage Grotesque at weight 800, tight leading (0.78-1.0), -0.025em tracking, in sentence case. Never set it light, never in all caps, never stretched.
 
-**The Outlined Numeral Rule.** Ranks, counts and order numbers are big Archivo numerals drawn as a 2.5-3px stroke with a transparent or ink fill, tabular. The top three ranks take the red stroke; hover fills the numeral red.
+**The Outlined Numeral Rule.** Ranks, counts and order numbers are big Bricolage numerals drawn as a 2.5-3px stroke with a transparent or ink fill, tabular. The top three ranks take the bright red stroke; hover fills the numeral bright red.
 
 ## Layout
 
@@ -298,7 +296,7 @@ The recurring silhouettes are 2:3 posters, 16:7 spotlight banners and 16:9 trail
 ### Buttons
 Decisive, flat and heavy: bold body text in a square-ish block that presses in on click.
 - **Shape:** gently squared (6px), minimum height 2.9rem (2.4rem small, 44px on touch).
-- **Primary:** Signal Red with white bold text, 0.7rem 1.35rem padding.
+- **Primary:** Deep Crimson with white bold text, 0.7rem 1.35rem padding.
 - **Hover / Focus:** red deepens to Pressed Red in 150ms; active scales to 0.97; focus is the 3px yellow ring.
 - **Ghost:** Control Ink with a 1px inset hairline, paper text; hover to Control Hover Ink.
 - **On red:** inside the hero card the button flips to ink with white text, and hovers to paper with ink text.
@@ -306,7 +304,7 @@ Decisive, flat and heavy: bold body text in a square-ish block that presses in o
 
 ### Chips
 - **Style:** 6px-cornered blocks, bold 0.85-0.98rem text. Example chips on the red card are white-outlined and fill white on hover.
-- **State:** browse tabs select to Signal Red; the day picker selects to Card Yellow; segmented and mode switches select to Paper with ink text. Unselected is transparent with `paper-2` text.
+- **State:** browse tabs select to Deep Crimson; the day picker selects to Soft Gold; segmented and mode switches select to Paper with ink text. Unselected is transparent with `paper-2` text.
 
 ### Cards / Containers
 - **Corner Style:** 8px for panels, 6px for posters.
@@ -317,38 +315,38 @@ Decisive, flat and heavy: bold body text in a square-ish block that presses in o
 
 ### Inputs / Fields
 - **Style:** ink or raised-ink fill, 1-2px border (`paper-2` on the header search, `ink` on the hero textarea, `line` on form fields), 6px corners, paper text, yellow caret, muted placeholder.
-- **Focus:** border turns Card Yellow; the hero textarea adds a 3px translucent yellow halo.
+- **Focus:** border turns Soft Gold; the hero textarea adds a 3px translucent yellow halo.
 - **Selects:** custom chevron in `paper-2`, bold text, border to `line-strong` on hover.
 
 ### Navigation
-- **Header:** sticky ink bar with a bottom hairline. Wordmark in Archivo 900 at 125% width, uppercase, "MEMORY" in Signal Red. Search on the right; on phones it hides behind a toggle.
+- **Header:** sticky ink bar with a bottom hairline. Wordmark in Bricolage Grotesque 800, "memory" in Bright Red. Search on the right; on phones it hides behind a toggle.
 - **Menu:** a raised-ink drawer from the left (min(22rem, 100%)), bold paper links separated by hairlines, hovering to yellow; Nav Group headings in `red-text`; a yellow "Surprise me" block at the foot.
-- **Dialog tabs:** text tabs with a 4px Signal Red underline for the selected one.
+- **Dialog tabs:** text tabs with a 4px Deep Crimson underline for the selected one.
 
 ### Eyecatch Band (signature)
-The head of every home section. A full-width flat field (red, paper or yellow) at 8px corners with the section name in Display Band type, a sub-line, and on the right an outlined count numeral (white stroke on red, red stroke on paper) plus the row's arrow buttons, which take the band's own colour as an outline.
+The head of every home section. A full-width flat field (crimson or wine) at 8px corners with the section name in Display Band type, a sub-line, and on the right an outlined count numeral (white stroke on crimson, bright red stroke on wine) plus the row's arrow buttons, which take the band's own colour as an outline.
 
 ### Trending Rank (signature)
 A giant outlined numeral (ink fill, 3px `paper-2` stroke; red stroke for the top three) sits behind and to the left of a 2:3 poster, the show name on a dark scrim at the poster's foot. Hover lifts the poster 4px and fills the numeral red.
 
 ### Title-Card Wipe (signature)
-When details open or a browse list changes, a Signal Red card bearing the show or list name in heavy uppercase Archivo sweeps across the surface left to right, holds, and exits right, with a 1.25rem Card Yellow bar leading it in and chasing it out. It runs 620ms on cubic-bezier(.7, 0, .2, 1) and is removed entirely under reduced motion.
+When details open or a browse list changes, a Deep Crimson card bearing the show or list name in heavy Bricolage Grotesque sweeps across the surface left to right, holds, and exits right, with a 1.25rem Soft Gold bar leading it in and chasing it out. It runs 620ms on cubic-bezier(.7, 0, .2, 1) and is removed entirely under reduced motion.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** open every home section on an eyecatch band in one of the three fields (red, paper, yellow), with the name in Archivo 900 at 125% width, uppercase.
-- **Do** use the outlined numeral for any rank, count or order number: Archivo 900, 2.5-3px stroke, tabular figures, red stroke for the top three.
-- **Do** keep yellow for what is current or personal: today, the selected day, scores, ready episodes, the saved badge, focus.
+- **Do** open every home section on an eyecatch band in one of the two fields (crimson, wine), with the name in Bricolage Grotesque 800, sentence case.
+- **Do** use the outlined numeral for any rank, count or order number: Bricolage Grotesque 800, 2.5-3px stroke, tabular figures, bright red stroke for the top three.
+- **Do** keep gold for what is current or personal: today, the selected day, scores, ready episodes, the saved badge, focus.
 - **Do** put pure white text on red and `red-text` for red words on ink.
 - **Do** keep content surfaces on stepped ink (`ink`, `ink-2`, `ink-3`) with 1px inset hairlines, and let cover art carry the colour.
 - **Do** keep corners at 3 / 6 / 8 / 10px by role, and every touch control at least 44px.
-- **Do** use the title-card wipe (red card, yellow leading bar) as the one transition with character, and drop it under reduced motion.
+- **Do** use the title-card wipe (crimson card, gold leading bar) as the one transition with character, and drop it under reduced motion.
 
 ### Don't:
 - **Don't** add glass, blur, backdrop filters or coloured glows; the world is flat fields.
 - **Don't** put shadows on bands, the hero card, tabs or chips.
 - **Don't** use pills or fully rounded corners.
-- **Don't** set display type light, normal-width or in sentence case, and don't use a system face for display.
+- **Don't** set display type light or in all caps, and don't use a system face for display.
 - **Don't** put long lists or results directly on a red field; drop them onto an ink sheet inside the card.
 - **Don't** use `red` for small text on ink, or paper-coloured text on red.

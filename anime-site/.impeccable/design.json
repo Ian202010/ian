@@ -263,7 +263,7 @@
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "Hero card headline only; uppercase, 125% width."
+        "purpose": "Hero card headline only; sentence case."
       },
       "display-band": {
         "displayName": "Display Band",
@@ -306,12 +306,12 @@
       },
       {
         "name": "panel-outline",
-        "value": "inset 0 0 0 1px #36303a",
+        "value": "inset 0 0 0 1px #3b2a2e",
         "purpose": "Resting edge of raised panels and ghost controls; line-strong on hover."
       },
       {
         "name": "overlay",
-        "value": "0 0 0 1px #36303a, 0 40px 80px -20px rgba(0, 0, 0, .8)",
+        "value": "0 0 0 1px #3b2a2e, 0 40px 80px -20px rgba(0, 0, 0, .8)",
         "purpose": "Details dialog."
       },
       {
@@ -387,7 +387,7 @@
       "refersTo": "button-red",
       "description": "Signal red action button; the main call to action on ink.",
       "html": "<button class=\"ds-btn-red\">Save to my list</button>",
-      "css": ".ds-btn-red { display: inline-flex; align-items: center; justify-content: center; min-height: 2.9rem; padding: .7rem 1.35rem; border: 0; border-radius: 6px; background: var(--red, #e3242b); color: #fff; font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; font-weight: 700; font-size: 1rem; line-height: 1.2; cursor: pointer; transition: background-color .15s ease, transform .12s ease; } .ds-btn-red:hover { background: var(--red-press, #c41b22); } .ds-btn-red:active { transform: scale(.97); } .ds-btn-red:focus-visible { outline: 3px solid var(--yellow, #ffd23f); outline-offset: 2px; }"
+      "css": ".ds-btn-red { display: inline-flex; align-items: center; justify-content: center; min-height: 2.9rem; padding: .7rem 1.35rem; border: 0; border-radius: 6px; background: var(--red, #b3121c); color: #fff; font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; font-weight: 700; font-size: 1rem; line-height: 1.2; cursor: pointer; transition: background-color .15s ease, transform .12s ease; } .ds-btn-red:hover { background: var(--red-press, #940e17); } .ds-btn-red:active { transform: scale(.97); } .ds-btn-red:focus-visible { outline: 3px solid var(--yellow, #e8b04b); outline-offset: 2px; }"
     },
     {
       "name": "Ghost Button",
@@ -395,7 +395,7 @@
       "refersTo": "button-ghost",
       "description": "Secondary action on ink: control ink with an inset hairline.",
       "html": "<button class=\"ds-btn-ghost\">Watch trailer</button>",
-      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; min-height: 2.9rem; padding: .7rem 1.35rem; border: 0; border-radius: 6px; background: var(--ink-3, #242026); color: var(--paper, #f7f3ee); box-shadow: inset 0 0 0 1px var(--line, #36303a); font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; font-weight: 700; font-size: 1rem; cursor: pointer; transition: background-color .15s ease, transform .12s ease; } .ds-btn-ghost:hover { background: var(--ink-4, #302b32); } .ds-btn-ghost:active { transform: scale(.97); } .ds-btn-ghost:focus-visible { outline: 3px solid var(--yellow, #ffd23f); outline-offset: 2px; }"
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; min-height: 2.9rem; padding: .7rem 1.35rem; border: 0; border-radius: 6px; background: var(--ink-3, #2a1b1f); color: var(--paper, #f8efe9); box-shadow: inset 0 0 0 1px var(--line, #3b2a2e); font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; font-weight: 700; font-size: 1rem; cursor: pointer; transition: background-color .15s ease, transform .12s ease; } .ds-btn-ghost:hover { background: var(--ink-4, #3a262b); } .ds-btn-ghost:active { transform: scale(.97); } .ds-btn-ghost:focus-visible { outline: 3px solid var(--yellow, #e8b04b); outline-offset: 2px; }"
     },
     {
       "name": "Header Search",
@@ -403,7 +403,7 @@
       "refersTo": "input-search",
       "description": "Ink search field with a paper border that turns yellow on focus, and a paper submit square.",
       "html": "<form class=\"ds-search\" role=\"search\"><input type=\"search\" placeholder=\"Search anime…\" aria-label=\"Search anime\"><button type=\"submit\" aria-label=\"Search\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-4-4\"/></svg></button></form>",
-      "css": ".ds-search { display: flex; max-width: 28rem; border: 2px solid var(--paper-2, #d9d3d0); border-radius: 6px; background: var(--ink, #0e0c0f); transition: border-color .15s; } .ds-search:focus-within { border-color: var(--yellow, #ffd23f); } .ds-search input { flex: 1; min-width: 0; padding: .55rem .85rem; border: 0; background: transparent; color: var(--paper, #f7f3ee); font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; font-size: 1rem; caret-color: var(--yellow, #ffd23f); } .ds-search input:focus { outline: none; } .ds-search input::placeholder { color: var(--muted, #a9a1a6); } .ds-search button { display: grid; place-items: center; margin: 3px; padding: 0 .95rem; border: 0; border-radius: 3px; background: var(--paper, #f7f3ee); color: var(--ink, #0e0c0f); cursor: pointer; } .ds-search button:hover { background: var(--yellow, #ffd23f); }"
+      "css": ".ds-search { display: flex; max-width: 28rem; border: 2px solid var(--paper-2, #dccdc8); border-radius: 6px; background: var(--ink, #120c0e); transition: border-color .15s; } .ds-search:focus-within { border-color: var(--yellow, #e8b04b); } .ds-search input { flex: 1; min-width: 0; padding: .55rem .85rem; border: 0; background: transparent; color: var(--paper, #f8efe9); font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; font-size: 1rem; caret-color: var(--yellow, #e8b04b); } .ds-search input:focus { outline: none; } .ds-search input::placeholder { color: var(--muted, #ae9d9f); } .ds-search button { display: grid; place-items: center; margin: 3px; padding: 0 .95rem; border: 0; border-radius: 3px; background: var(--paper, #f8efe9); color: var(--ink, #120c0e); cursor: pointer; } .ds-search button:hover { background: var(--yellow, #e8b04b); }"
     },
     {
       "name": "Header and Wordmark",
@@ -411,7 +411,7 @@
       "refersTo": "",
       "description": "Sticky ink header with the ANIMEMORY wordmark, MEMORY in signal red.",
       "html": "<header class=\"ds-top\"><a class=\"ds-logo\" href=\"#\">Ani<span>memory</span></a><a class=\"ds-top-link\" href=\"#\">Trending</a><a class=\"ds-top-link\" href=\"#\">My watchlist</a></header>",
-      "css": ".ds-top { display: flex; align-items: center; gap: 1rem; padding: .6rem 1.5rem; background: var(--ink, #0e0c0f); border-bottom: 1px solid var(--line, #36303a); } .ds-logo { margin-right: auto; font-family: 'Archivo', 'Zen Kaku Gothic New', system-ui, sans-serif; font-weight: 900; font-stretch: 125%; letter-spacing: -.01em; line-height: .95; text-transform: uppercase; font-size: 1.35rem; color: var(--paper, #f7f3ee); text-decoration: none; } .ds-logo span { color: var(--red, #e3242b); } .ds-top-link { color: var(--paper, #f7f3ee); font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; font-weight: 700; text-decoration: none; padding: .6rem 0; } .ds-top-link:hover { color: var(--yellow, #ffd23f); } .ds-top a:focus-visible { outline: 3px solid var(--yellow, #ffd23f); outline-offset: 2px; }"
+      "css": ".ds-top { display: flex; align-items: center; gap: 1rem; padding: .6rem 1.5rem; background: var(--ink, #120c0e); border-bottom: 1px solid var(--line, #3b2a2e); } .ds-logo { margin-right: auto; font-family: 'Bricolage Grotesque', 'Zen Kaku Gothic New', system-ui, sans-serif; font-weight: 800; letter-spacing: -.025em; line-height: .95; font-size: 1.35rem; color: var(--paper, #f8efe9); text-decoration: none; } .ds-logo span { color: var(--red-bright, #ec3a41); } .ds-top-link { color: var(--paper, #f8efe9); font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; font-weight: 700; text-decoration: none; padding: .6rem 0; } .ds-top-link:hover { color: var(--yellow, #e8b04b); } .ds-top a:focus-visible { outline: 3px solid var(--yellow, #e8b04b); outline-offset: 2px; }"
     },
     {
       "name": "Browse Tabs",
@@ -419,7 +419,7 @@
       "refersTo": "tab-selected",
       "description": "Raised-ink tab track; the selected tab is a signal red block with a yellow count.",
       "html": "<div class=\"ds-tabs\" role=\"tablist\"><button role=\"tab\" aria-selected=\"true\">This season <span class=\"ds-count\">48</span></button><button role=\"tab\" aria-selected=\"false\">Top rated</button><button role=\"tab\" aria-selected=\"false\">Coming soon</button></div>",
-      "css": ".ds-tabs { display: inline-flex; gap: .3rem; padding: .3rem; border-radius: 8px; background: var(--ink-2, #18151a); box-shadow: inset 0 0 0 1px var(--line, #36303a); } .ds-tabs button { padding: .6rem 1rem; border: 0; border-radius: 6px; background: none; color: var(--paper-2, #d9d3d0); font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; font-weight: 700; font-size: .98rem; cursor: pointer; transition: background-color .15s, color .15s; } .ds-tabs button:hover { color: var(--paper, #f7f3ee); background: var(--ink-3, #242026); } .ds-tabs button[aria-selected=\"true\"] { background: var(--red, #e3242b); color: #fff; } .ds-tabs button:focus-visible { outline: 3px solid var(--yellow, #ffd23f); outline-offset: -3px; } .ds-count { display: inline-block; min-width: 1.5em; padding: 0 .4em; margin-left: .25rem; border-radius: 3px; background: var(--yellow, #ffd23f); color: var(--ink, #0e0c0f); font-size: .74rem; text-align: center; }"
+      "css": ".ds-tabs { display: inline-flex; gap: .3rem; padding: .3rem; border-radius: 8px; background: var(--ink-2, #1c1316); box-shadow: inset 0 0 0 1px var(--line, #3b2a2e); } .ds-tabs button { padding: .6rem 1rem; border: 0; border-radius: 6px; background: none; color: var(--paper-2, #dccdc8); font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; font-weight: 700; font-size: .98rem; cursor: pointer; transition: background-color .15s, color .15s; } .ds-tabs button:hover { color: var(--paper, #f8efe9); background: var(--ink-3, #2a1b1f); } .ds-tabs button[aria-selected=\"true\"] { background: var(--red, #b3121c); color: #fff; } .ds-tabs button:focus-visible { outline: 3px solid var(--yellow, #e8b04b); outline-offset: -3px; } .ds-count { display: inline-block; min-width: 1.5em; padding: 0 .4em; margin-left: .25rem; border-radius: 3px; background: var(--yellow, #e8b04b); color: var(--ink, #120c0e); font-size: .74rem; text-align: center; }"
     },
     {
       "name": "Day Chips",
@@ -427,7 +427,7 @@
       "refersTo": "day-chip-selected",
       "description": "Outlined day picker for the schedule; today selects to card yellow.",
       "html": "<div class=\"ds-days\"><button aria-pressed=\"false\">Mon</button><button aria-pressed=\"true\">Tue</button><button aria-pressed=\"false\">Wed</button></div>",
-      "css": ".ds-days { display: flex; gap: .35rem; } .ds-days button { padding: .45rem .9rem; border: 1px solid var(--line, #36303a); border-radius: 6px; background: transparent; color: var(--paper-2, #d9d3d0); font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; font-weight: 700; cursor: pointer; transition: background-color .15s, color .15s, border-color .15s; } .ds-days button:hover { color: var(--paper, #f7f3ee); border-color: var(--line-strong, #4a434e); } .ds-days button[aria-pressed=\"true\"] { background: var(--yellow, #ffd23f); border-color: var(--yellow, #ffd23f); color: var(--ink, #0e0c0f); } .ds-days button:focus-visible { outline: 3px solid var(--yellow, #ffd23f); outline-offset: -3px; }"
+      "css": ".ds-days { display: flex; gap: .35rem; } .ds-days button { padding: .45rem .9rem; border: 1px solid var(--line, #3b2a2e); border-radius: 6px; background: transparent; color: var(--paper-2, #dccdc8); font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; font-weight: 700; cursor: pointer; transition: background-color .15s, color .15s, border-color .15s; } .ds-days button:hover { color: var(--paper, #f8efe9); border-color: var(--line-strong, #4a434e); } .ds-days button[aria-pressed=\"true\"] { background: var(--yellow, #e8b04b); border-color: var(--yellow, #e8b04b); color: var(--ink, #120c0e); } .ds-days button:focus-visible { outline: 3px solid var(--yellow, #e8b04b); outline-offset: -3px; }"
     },
     {
       "name": "Eyecatch Band",
@@ -435,7 +435,7 @@
       "refersTo": "band-red",
       "description": "Section opener: a flat red, paper or yellow field with the name in wide black capitals and an outlined count numeral.",
       "html": "<div class=\"ds-band ds-band-red\"><div><h2>Spotlight</h2><p>What fans are talking about this week</p></div><span class=\"ds-band-no\">08</span></div><div class=\"ds-band ds-band-paper\"><div><h2>Trending</h2><p>The ten most-watched shows right now</p></div><span class=\"ds-band-no\">10</span></div><div class=\"ds-band ds-band-yellow\"><div><h2>On air today</h2><p>Broadcast times are Japan time (JST).</p></div></div>",
-      "css": ".ds-band { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 1rem; padding: clamp(1rem, 2.4vw, 1.6rem) clamp(1.1rem, 3vw, 2rem); border-radius: 8px; } .ds-band > div { flex: 1; min-width: 0; } .ds-band h2 { margin: 0; font-family: 'Archivo', 'Zen Kaku Gothic New', system-ui, sans-serif; font-weight: 900; font-stretch: 125%; letter-spacing: -.01em; line-height: .95; text-transform: uppercase; font-size: clamp(2.2rem, 5.6vw, 4.4rem); } .ds-band p { margin: .55rem 0 0; font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; font-size: .95rem; } .ds-band-red { background: var(--red, #e3242b); color: #fff; } .ds-band-paper { background: var(--paper, #f7f3ee); color: var(--ink, #0e0c0f); } .ds-band-paper p { color: #3b353b; } .ds-band-yellow { background: var(--yellow, #ffd23f); color: var(--ink, #0e0c0f); } .ds-band-yellow p { color: var(--yellow-ink, #2a2000); } .ds-band-no { font-family: 'Archivo', system-ui, sans-serif; font-weight: 900; font-stretch: 125%; line-height: .8; font-size: clamp(3rem, 8vw, 6rem); color: transparent; -webkit-text-stroke: 2.5px #fff; font-variant-numeric: tabular-nums; } .ds-band-paper .ds-band-no { -webkit-text-stroke-color: var(--red, #e3242b); }"
+      "css": ".ds-band { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 1rem; padding: clamp(1rem, 2.4vw, 1.6rem) clamp(1.1rem, 3vw, 2rem); border-radius: 8px; } .ds-band > div { flex: 1; min-width: 0; } .ds-band h2 { margin: 0; font-family: 'Bricolage Grotesque', 'Zen Kaku Gothic New', system-ui, sans-serif; font-weight: 800; letter-spacing: -.025em; line-height: .95; font-size: clamp(2.2rem, 5.6vw, 4.4rem); } .ds-band p { margin: .55rem 0 0; font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; font-size: .95rem; } .ds-band-red { background: var(--red, #b3121c); color: #fff; } .ds-band-paper, .ds-band-yellow { background: var(--wine, #2a1216); color: var(--wine-text, #ffd9d6); } .ds-band-no { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-weight: 800; line-height: .8; font-size: clamp(3rem, 8vw, 6rem); color: transparent; -webkit-text-stroke: 2.5px #fff; font-variant-numeric: tabular-nums; } .ds-band-paper .ds-band-no { -webkit-text-stroke-color: var(--red, #b3121c); }"
     },
     {
       "name": "Trending Rank",
@@ -443,7 +443,7 @@
       "refersTo": "",
       "description": "Giant outlined rank numeral behind a 2:3 poster; top three take a red stroke, hover fills it red.",
       "html": "<button class=\"ds-trend\"><span class=\"ds-rank\">1</span><span class=\"ds-poster\"></span><span class=\"ds-tname\">Frieren: Beyond Journey's End</span></button>",
-      "css": ".ds-trend { position: relative; display: grid; grid-template-columns: 38% 1fr; align-items: end; width: 15rem; padding: 0; border: 0; background: none; text-align: left; color: var(--paper, #f7f3ee); cursor: pointer; } .ds-rank { grid-column: 1 / 3; grid-row: 1; z-index: 0; font-family: 'Archivo', system-ui, sans-serif; font-weight: 900; font-stretch: 125%; font-size: 9rem; line-height: .78; color: var(--ink, #0e0c0f); -webkit-text-stroke: 3px var(--red, #e3242b); paint-order: stroke fill; transition: color .2s; } .ds-poster { grid-column: 2; grid-row: 1; z-index: 1; aspect-ratio: 2/3; border-radius: 6px; background: linear-gradient(160deg, #5b4a6b, #241c2b); transition: transform .3s cubic-bezier(.16, 1, .3, 1), box-shadow .3s; } .ds-tname { grid-column: 2; grid-row: 1; z-index: 2; padding: 2.5rem .55rem .55rem; border-radius: 0 0 6px 6px; background: linear-gradient(to top, rgba(0, 0, 0, .92) 25%, transparent); font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; font-weight: 700; font-size: .84rem; line-height: 1.3; transition: transform .3s cubic-bezier(.16, 1, .3, 1); } .ds-trend:hover .ds-poster, .ds-trend:hover .ds-tname { transform: translateY(-4px); } .ds-trend:hover .ds-poster { box-shadow: 0 14px 32px -10px rgba(0, 0, 0, .7); } .ds-trend:hover .ds-rank { color: var(--red, #e3242b); } .ds-trend:focus-visible { outline: 3px solid var(--yellow, #ffd23f); outline-offset: -3px; }"
+      "css": ".ds-trend { position: relative; display: grid; grid-template-columns: 38% 1fr; align-items: end; width: 15rem; padding: 0; border: 0; background: none; text-align: left; color: var(--paper, #f8efe9); cursor: pointer; } .ds-rank { grid-column: 1 / 3; grid-row: 1; z-index: 0; font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-weight: 800; font-size: 9rem; line-height: .78; color: var(--ink, #120c0e); -webkit-text-stroke: 3px var(--red, #b3121c); paint-order: stroke fill; transition: color .2s; } .ds-poster { grid-column: 2; grid-row: 1; z-index: 1; aspect-ratio: 2/3; border-radius: 6px; background: linear-gradient(160deg, #5b4a6b, #241c2b); transition: transform .3s cubic-bezier(.16, 1, .3, 1), box-shadow .3s; } .ds-tname { grid-column: 2; grid-row: 1; z-index: 2; padding: 2.5rem .55rem .55rem; border-radius: 0 0 6px 6px; background: linear-gradient(to top, rgba(0, 0, 0, .92) 25%, transparent); font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; font-weight: 700; font-size: .84rem; line-height: 1.3; transition: transform .3s cubic-bezier(.16, 1, .3, 1); } .ds-trend:hover .ds-poster, .ds-trend:hover .ds-tname { transform: translateY(-4px); } .ds-trend:hover .ds-poster { box-shadow: 0 14px 32px -10px rgba(0, 0, 0, .7); } .ds-trend:hover .ds-rank { color: var(--red, #b3121c); } .ds-trend:focus-visible { outline: 3px solid var(--yellow, #e8b04b); outline-offset: -3px; }"
     },
     {
       "name": "Poster Card",
@@ -451,7 +451,7 @@
       "refersTo": "card-panel",
       "description": "2:3 poster with a yellow score tab and a save square; lifts with a paper ring on hover.",
       "html": "<div class=\"ds-card\"><button class=\"ds-card-open\"><span class=\"ds-card-poster\"><span class=\"ds-score\">8.9</span></span><span class=\"ds-card-title\">Cowboy Bebop</span><span class=\"ds-card-meta\">TV · 1998 · 26 eps</span></button></div>",
-      "css": ".ds-card { width: 11rem; } .ds-card-open { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; color: var(--paper, #f7f3ee); cursor: pointer; } .ds-card-poster { position: relative; display: block; aspect-ratio: 2/3; border-radius: 6px; overflow: hidden; background: linear-gradient(160deg, #6b3a3a, #1d1418); transition: transform .25s cubic-bezier(.16, 1, .3, 1), box-shadow .25s; } .ds-card-open:hover .ds-card-poster { transform: translateY(-4px); box-shadow: 0 14px 32px -10px rgba(0, 0, 0, .7), 0 0 0 2px var(--paper, #f7f3ee); } .ds-card-open:active .ds-card-poster { transform: translateY(-1px) scale(.99); } .ds-card-open:focus-visible { outline: 3px solid var(--yellow, #ffd23f); outline-offset: 2px; } .ds-score { position: absolute; left: 0; bottom: 0; padding: .2rem .5rem .15rem; border-radius: 0 6px 0 0; background: var(--yellow, #ffd23f); color: var(--ink, #0e0c0f); font-family: 'Archivo', system-ui, sans-serif; font-stretch: 125%; font-weight: 800; font-size: .8rem; font-variant-numeric: tabular-nums; } .ds-card-title { display: block; margin: .65rem 0 .15rem; font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; font-size: .96rem; font-weight: 700; line-height: 1.35; } .ds-card-meta { display: block; font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; font-size: .8rem; color: var(--muted, #a9a1a6); }"
+      "css": ".ds-card { width: 11rem; } .ds-card-open { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; color: var(--paper, #f8efe9); cursor: pointer; } .ds-card-poster { position: relative; display: block; aspect-ratio: 2/3; border-radius: 6px; overflow: hidden; background: linear-gradient(160deg, #6b3a3a, #1d1418); transition: transform .25s cubic-bezier(.16, 1, .3, 1), box-shadow .25s; } .ds-card-open:hover .ds-card-poster { transform: translateY(-4px); box-shadow: 0 14px 32px -10px rgba(0, 0, 0, .7), 0 0 0 2px var(--paper, #f8efe9); } .ds-card-open:active .ds-card-poster { transform: translateY(-1px) scale(.99); } .ds-card-open:focus-visible { outline: 3px solid var(--yellow, #e8b04b); outline-offset: 2px; } .ds-score { position: absolute; left: 0; bottom: 0; padding: .2rem .5rem .15rem; border-radius: 0 6px 0 0; background: var(--yellow, #e8b04b); color: var(--ink, #120c0e); font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-weight: 800; font-size: .8rem; font-variant-numeric: tabular-nums; } .ds-card-title { display: block; margin: .65rem 0 .15rem; font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; font-size: .96rem; font-weight: 700; line-height: 1.35; } .ds-card-meta { display: block; font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; font-size: .8rem; color: var(--muted, #ae9d9f); }"
     },
     {
       "name": "Title-Card Wipe",
@@ -459,7 +459,7 @@
       "refersTo": "",
       "description": "Signature transition: a red card with the title in heavy type sweeps across behind a yellow leading bar (620ms). Hover the stage to replay.",
       "html": "<div class=\"ds-wipe-stage\" tabindex=\"0\" data-wipe=\"Cowboy Bebop\"><p>Details for the show appear here.</p></div>",
-      "css": ".ds-wipe-stage { position: relative; overflow: hidden; height: 12rem; padding: 1.5rem; border-radius: 10px; background: var(--ink-2, #18151a); color: var(--paper-2, #d9d3d0); font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; } .ds-wipe-stage::after { content: attr(data-wipe); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 1rem; background: var(--red, #e3242b); color: #fff; text-align: center; font-family: 'Archivo', 'Zen Kaku Gothic New', system-ui, sans-serif; font-weight: 900; font-stretch: 125%; letter-spacing: -.01em; line-height: .95; text-transform: uppercase; font-size: clamp(1.8rem, 5vw, 3.6rem); clip-path: inset(0 100% 0 0); pointer-events: none; } .ds-wipe-stage::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; z-index: 2; width: 1.25rem; background: var(--yellow, #ffd23f); opacity: 0; pointer-events: none; } .ds-wipe-stage:hover::after, .ds-wipe-stage:focus-visible::after { animation: ds-wipe .62s cubic-bezier(.7, 0, .2, 1) both; } .ds-wipe-stage:hover::before, .ds-wipe-stage:focus-visible::before { animation: ds-wipe-bar .62s cubic-bezier(.7, 0, .2, 1) both; } .ds-wipe-stage:focus-visible { outline: 3px solid var(--yellow, #ffd23f); outline-offset: 2px; } @keyframes ds-wipe { 0% { clip-path: inset(0 100% 0 0); } 38%, 62% { clip-path: inset(0 0 0 0); } 100% { clip-path: inset(0 0 0 100%); } } @keyframes ds-wipe-bar { 0% { left: 0; opacity: 1; } 38% { left: calc(100% - 1.25rem); opacity: 1; } 38.1%, 61.9% { opacity: 0; } 62% { left: 0; opacity: 1; } 100% { left: calc(100% - 1.25rem); opacity: 1; } } @media (prefers-reduced-motion: reduce) { .ds-wipe-stage::after, .ds-wipe-stage::before { animation: none !important; display: none; } }"
+      "css": ".ds-wipe-stage { position: relative; overflow: hidden; height: 12rem; padding: 1.5rem; border-radius: 10px; background: var(--ink-2, #1c1316); color: var(--paper-2, #dccdc8); font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; } .ds-wipe-stage::after { content: attr(data-wipe); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 1rem; background: var(--red, #b3121c); color: #fff; text-align: center; font-family: 'Bricolage Grotesque', 'Zen Kaku Gothic New', system-ui, sans-serif; font-weight: 800; letter-spacing: -.025em; line-height: .95; font-size: clamp(1.8rem, 5vw, 3.6rem); clip-path: inset(0 100% 0 0); pointer-events: none; } .ds-wipe-stage::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; z-index: 2; width: 1.25rem; background: var(--yellow, #e8b04b); opacity: 0; pointer-events: none; } .ds-wipe-stage:hover::after, .ds-wipe-stage:focus-visible::after { animation: ds-wipe .62s cubic-bezier(.7, 0, .2, 1) both; } .ds-wipe-stage:hover::before, .ds-wipe-stage:focus-visible::before { animation: ds-wipe-bar .62s cubic-bezier(.7, 0, .2, 1) both; } .ds-wipe-stage:focus-visible { outline: 3px solid var(--yellow, #e8b04b); outline-offset: 2px; } @keyframes ds-wipe { 0% { clip-path: inset(0 100% 0 0); } 38%, 62% { clip-path: inset(0 0 0 0); } 100% { clip-path: inset(0 0 0 100%); } } @keyframes ds-wipe-bar { 0% { left: 0; opacity: 1; } 38% { left: calc(100% - 1.25rem); opacity: 1; } 38.1%, 61.9% { opacity: 0; } 62% { left: 0; opacity: 1; } 100% { left: calc(100% - 1.25rem); opacity: 1; } } @media (prefers-reduced-motion: reduce) { .ds-wipe-stage::after, .ds-wipe-stage::before { animation: none !important; display: none; } }"
     }
   ],
   "narrative": {
@@ -467,7 +467,7 @@
     "overview": "Animemory behaves like the commercial-break card in a TV anime: a flat field of colour, one enormous heavy word, a number, and a hard wipe in and out. The whole page is built from that one move. Each section opens on a flat band (red, paper or yellow) carrying its name in wide black capitals and, where there is a count, a giant outlined numeral. Between bands the ground is warm ink, and content sits on it in plain, dense rows and grids of posters.\n\nThe system is loud at the edges and quiet in the middle. The bands, the hero card and the wipe spend all the colour; the poster grids, schedules and tracker rows are near-monochrome ink panels so the cover art carries the colour there. Density is high: this is a catalogue people scan, not a brochure people read.\n\nDepth is flat. Fields are stacked, not floated; there is no glass and no glow. The only motion with a personality is the title-card wipe; everything else is short, decisive and settles fast.",
     "keyCharacteristics": [
       "Flat colour bands open every section; red is the shell colour, yellow marks \"now / next / yours\".",
-      "Archivo Black at 125% width, set huge, tight and uppercase, against a calm Zen Kaku Gothic New body.",
+      "Bricolage Grotesque 800, set big and tight in sentence case, against a calm Zen Kaku Gothic New body.",
       "Giant outlined numerals for ranks, counts and episode numbers.",
       "Square-ish corners (6px controls, 8px cards and bands, 10px for the hero card and dialog).",
       "The red title-card wipe with a yellow leading bar is the signature transition."
@@ -490,12 +490,12 @@
       },
       {
         "name": "The One Voice Rule",
-        "body": "Display type is always Archivo at weight 900 (800 only for times, scores and nav groups), 125% width, tight leading (0.78-1.0) and uppercase for words. Never set it light, never at normal width, never in sentence case for a heading.",
+        "body": "Display type is always Bricolage Grotesque at weight 800, tight leading (0.78-1.0), -0.025em tracking, in sentence case. Never set it light, never in all caps, never stretched.",
         "section": "typography"
       },
       {
         "name": "The Outlined Numeral Rule",
-        "body": "Ranks, counts and order numbers are big Archivo numerals drawn as a 2.5-3px stroke with a transparent or ink fill, tabular. The top three ranks take the red stroke; hover fills the numeral red.",
+        "body": "Ranks, counts and order numbers are big Bricolage numerals drawn as a 2.5-3px stroke with a transparent or ink fill, tabular. The top three ranks take the red stroke; hover fills the numeral red.",
         "section": "typography"
       },
       {
@@ -505,8 +505,8 @@
       }
     ],
     "dos": [
-      "**Do** open every home section on an eyecatch band in one of the three fields (red, paper, yellow), with the name in Archivo 900 at 125% width, uppercase.",
-      "**Do** use the outlined numeral for any rank, count or order number: Archivo 900, 2.5-3px stroke, tabular figures, red stroke for the top three.",
+      "**Do** open every home section on an eyecatch band in one of the two fields (crimson, wine), with the name in Bricolage Grotesque 800, sentence case.",
+      "**Do** use the outlined numeral for any rank, count or order number: Bricolage Grotesque 800, 2.5-3px stroke, tabular figures, red stroke for the top three.",
       "**Do** keep yellow for what is current or personal: today, the selected day, scores, ready episodes, the saved badge, focus.",
       "**Do** put pure white text on red and `red-text` for red words on ink.",
       "**Do** keep content surfaces on stepped ink (`ink`, `ink-2`, `ink-3`) with 1px inset hairlines, and let cover art carry the colour.",

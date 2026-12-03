@@ -16,7 +16,7 @@ Comparable products the owner named: hianime (original reference), Crunchyroll, 
 
 THESIS: Animemory is the commercial break you look forward to. Every section opens like a TV-anime eyecatch card: a flat colour field, one huge heavy word, a number. It refuses the category default of a dim grey grid with a red button and a glossy carousel.
 
-OWN-WORLD: Ink black ground (#0d0b0e tinted warm), paper white, signal red (#e3242b family) as the committed shell colour, one warm card yellow (#ffd23f family) for "now / new / your next" states. Heavy expanded display type (Archivo, black, wide) set huge and tight; Zen Kaku Gothic New for UI and body. Flat fields, square-ish 6px corners, no glass, no glow. Outlined giant numerals for rank and episode numbers.
+OWN-WORLD: Warm black ground (#120c0e), warm off-white text, deep crimson (#b3121c family) as the committed shell colour with dark wine (#2a1216) bands, soft gold (#e8b04b) only for scores and "now / new / your next" states. Heavy modern grotesque display type (Bricolage Grotesque 800, sentence case) set big and tight; Zen Kaku Gothic New for UI and body. Flat fields, square-ish 6px corners, no glass, no glow. Outlined giant numerals for rank and episode numbers.
 
 STORY: The visitor sees one bold red card asking what they remember, types it, and gets the name. Below, numbered Trending and a yellow "On air today" card prove the site is current. Opening any anime plays a 300ms title-card wipe, then the details. They save it and the tracker shows Up next.
 
