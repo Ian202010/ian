@@ -70,7 +70,7 @@ const MEDIA_FIELDS = `id idMal siteUrl isAdult format episodes genres averageSco
   title { romaji english } coverImage { extraLarge large color } bannerImage
   startDate { year month day } season seasonYear description(asHtml: false)
   trailer { id site } nextAiringEpisode { airingAt episode }
-  studios(isMain: true) { nodes { name } }`;
+  studios(isMain: true) { nodes { name } } countryOfOrigin`;
 let aniQueue = Promise.resolve();
 const aniCache = new Map();
 function anilist(query, variables = {}) {
@@ -120,7 +120,7 @@ function fromAni(m) {
     studios: (m.studios?.nodes || []).map((s) => ({ name: s.name })),
     trailer: trailerFromAni(m.trailer), next: m.nextAiringEpisode, startDate: m.startDate,
     status: { RELEASING: "Currently Airing", NOT_YET_RELEASED: "Not yet aired", FINISHED: "Finished Airing", HIATUS: "On hiatus" }[m.status] || "",
-    url: m.siteUrl, popularity: m.popularity,
+    url: m.siteUrl, popularity: m.popularity, origin: m.countryOfOrigin,
   };
   if (!state.cache.has(`anime:${id}`)) state.cache.set(`anime:${id}`, a);
   return a;
@@ -457,6 +457,11 @@ async function loadView(reset = true) {
         <button type="button" id="clear-search" aria-label="Clear search">${ICON.prev.replace('m15 5-7 7 7 7', 'M6 6l12 12M18 6 6 18')}</button></span>`;
       $("clear-search").addEventListener("click", clearSearch);
     }
+    else if (v === "catalog" && state.catalog.producer) {
+      els.status.innerHTML = `<span class="search-chip">Anime by ${esc(state.catalog.producerName)}${count ? `: ${esc(count)}` : ""}
+        <button type="button" id="clear-studio" aria-label="Show all studios">${ICON.prev.replace('m15 5-7 7 7 7', 'M6 6l12 12M18 6 6 18')}</button></span>`;
+      $("clear-studio").addEventListener("click", () => { state.catalog.producer = ""; state.catalog.producerName = ""; loadView(true); });
+    }
     else if (v === "catalog") els.status.textContent = count ? `${count} match` : "";
     else if (v === "archive") els.status.textContent = `${cap(state.archive.season)} ${state.archive.year}${count ? `: ${count}` : ""}`;
     els.more.hidden = !json.pagination?.has_next_page;
@@ -672,7 +677,7 @@ async function openDetail(id, autoplay = false) {
     if (json?.data?.mal_id !== id) throw new Error("unexpected answer"); // keep what we already show
     if (els.dialog.open && req === state.detailReq) {
       // keep the extras an AniList copy had (wide banner, exact next episode, trailer)
-      const full = { ...json.data, banner: quick?.banner, next: quick?.next };
+      const full = { ...json.data, banner: quick?.banner, next: quick?.next, origin: quick?.origin };
       if (!hasTrailer(full) && quick && hasTrailer(quick)) full.trailer = quick.trailer;
       renderDetail(full, false);
     }
@@ -751,6 +756,8 @@ function trackHTML(a, saved) {
     </div>`;
 }
 
+// Users ask for Chinese and Korean animation to be labelled, not lumped in as "anime".
+const ORIGIN = { CN: "Chinese animation (donghua)", KR: "Korean animation", TW: "Taiwanese animation" };
 function airedText(a) {
   const t = a.aired?.string || "";
   const m = t.match(/^(.*) to \?$/);
@@ -767,7 +774,11 @@ function renderDetail(a, partial) {
       ? `<li class="next">Ep ${a.next.episode} in <span data-at="${a.next.airingAt}">${until(a.next.airingAt)}</span></li>`
       : a.status && `<li>${esc(a.status)}</li>`,
     a.season && a.year && `<li>${esc(cap(a.season))} ${a.year}</li>`,
+    a.origin && ORIGIN[a.origin] && `<li class="origin">${ORIGIN[a.origin]}</li>`,
   ].filter(Boolean).join("");
+  const studioLinks = (a.studios || []).map((x) => x.mal_id
+    ? `<button type="button" class="studio-link" data-studio="${esc(x.mal_id)}" data-studio-name="${esc(x.name)}">${esc(x.name)}</button>`
+    : esc(x.name)).join(", ");
   const more = [
     ["Studio", (a.studios || []).map((x) => x.name).join(", ")],
     ["Aired", airedText(a)],
@@ -783,7 +794,7 @@ function renderDetail(a, partial) {
   const synonyms = (a.title_synonyms || []).filter(Boolean).slice(0, 4);
   const tabs = isMal && !partial
     ? `<div class="d-tabs" role="tablist" aria-label="Anime details">
-        ${[["overview", "Overview"], ["episodes", "Episodes"], ["characters", "Characters"], ["music", "Music"], ["pictures", "Pictures"]]
+        ${[["overview", "Overview"], ["order", "Watch order"], ["episodes", "Episodes"], ["characters", "Characters"], ["music", "Music"], ["pictures", "Pictures"]]
           .map(([k, t], i) => `<button role="tab" data-tab="${k}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${t}</button>`).join("")}
       </div>`
     : "";
@@ -792,7 +803,7 @@ function renderDetail(a, partial) {
     <div class="d-wrap">
       <aside class="d-side">
         <img class="d-poster" ${imgAttrs(a)} alt="Poster for ${esc(displayTitle(a))}">
-        ${more.length ? `<dl class="side-facts">${more.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
+        ${more.length ? `<dl class="side-facts">${more.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${k === "Studio" ? studioLinks : esc(v)}</dd></div>`).join("")}</dl>` : ""}
       </aside>
       <div>
         <h2 id="d-title">${esc(displayTitle(a))}</h2>
@@ -808,7 +819,7 @@ function renderDetail(a, partial) {
           ${trackHTML(a, saved)}
           <p class="synopsis">${esc(a.synopsis || (partial ? "Loading synopsis…" : "No synopsis yet."))}</p>
           ${tags ? `<ul class="tags" aria-label="Genres and themes">${tags}</ul>` : ""}
-          ${more.length ? `<details class="more-info narrow-only"><summary>More info</summary><dl>${more.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></details>` : ""}
+          ${more.length ? `<details class="more-info narrow-only"><summary>More info</summary><dl>${more.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${k === "Studio" ? studioLinks : esc(v)}</dd></div>`).join("")}</dl></details>` : ""}
           ${a.background ? `<details class="more-info"><summary>Background</summary><p>${esc(a.background)}</p></details>` : ""}
           <div class="d-section">
             <h3>Trailer</h3>
@@ -816,7 +827,7 @@ function renderDetail(a, partial) {
           </div>
           <div class="d-section where">
             <h3>Where to watch</h3>
-            <p class="where-note">Ianime doesn't play episodes. These are the official services that stream it.</p>
+            <p class="where-note">Ianime doesn't play episodes. These are the official services that stream it. What each one offers, including subtitles and dubs, depends on your country.</p>
             ${a.streaming?.length
               ? `<ul>${a.streaming.map((x) => `<li><a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">${esc(x.name)}</a></li>`).join("")}</ul>`
               : `<p>${partial ? "Checking streaming services…" : "No official streaming links listed yet."}</p>`}
@@ -826,6 +837,7 @@ function renderDetail(a, partial) {
           <div class="recs" id="d-recs"></div>
         </div>
         ${isMal && !partial ? `
+          <div class="d-panel" data-panel="order" hidden></div>
           <div class="d-panel" data-panel="episodes" hidden></div>
           <div class="d-panel" data-panel="characters" hidden></div>
           <div class="d-panel" data-panel="music" hidden></div>
@@ -854,8 +866,85 @@ function showDetailTab(a, tab, req) {
   const panel = els.dBody.querySelector(`[data-panel="${tab}"]`);
   if (!panel || panel.dataset.loaded) return;
   panel.dataset.loaded = "1";
-  ({ episodes: loadEpisodes, characters: loadCharacters, music: renderMusic, pictures: loadPictures })[tab]?.(a, panel, req);
+  ({ order: loadWatchOrder, episodes: loadEpisodes, characters: loadCharacters, music: renderMusic, pictures: loadPictures })[tab]?.(a, panel, req);
 }
+// Watch order: the whole franchise in release order, each entry labelled so people know what to skip.
+const Q_START = `query ($idMal: Int) { Media(idMal: $idMal, type: ANIME) { id } }`;
+const Q_REL = `query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) {
+  id idMal isAdult format episodes status title { romaji english } coverImage { large } startDate { year month day } countryOfOrigin
+  relations { edges { relationType node { id type format } } } } } }`;
+const FOLLOW = ["PREQUEL", "SEQUEL", "PARENT", "SIDE_STORY", "SUMMARY", "ALTERNATIVE", "COMPILATION"];
+const orderCache = new Map();
+async function buildWatchOrder(malId) {
+  if (orderCache.has(malId)) return orderCache.get(malId);
+  const start = (await anilist(Q_START, { idMal: malId })).Media?.id;
+  if (!start) throw new Error("not on AniList");
+  const nodes = new Map(), how = new Map([[start, "START"]]);
+  let frontier = [start];
+  for (let level = 0; level < 6 && frontier.length && nodes.size < 40; level++) {
+    const d = await anilist(Q_REL, { ids: frontier.slice(0, 50) });
+    const next = [];
+    for (const m of d.Page.media) {
+      if (m.isAdult) continue;
+      nodes.set(m.id, m);
+      // spin-offs are listed, but their own relations aren't followed, so one franchise doesn't pull in another
+      if (how.get(m.id) === "SPIN_OFF") continue;
+      for (const e of m.relations?.edges || []) {
+        if (e.node.type !== "ANIME" || (!FOLLOW.includes(e.relationType) && e.relationType !== "SPIN_OFF")) continue;
+        if (!how.has(e.node.id)) { how.set(e.node.id, e.relationType); next.push(e.node.id); }
+      }
+    }
+    frontier = next.filter((id) => !nodes.has(id));
+  }
+  const dateKey = (m) => (m.startDate?.year || 9999) * 10000 + (m.startDate?.month || 12) * 100 + (m.startDate?.day || 31);
+  const role = (m) => {
+    const rel = how.get(m.id);
+    if (rel === "SUMMARY" || rel === "COMPILATION") return ["recap", "Recap, safe to skip"];
+    if (rel === "ALTERNATIVE") return ["alt", "Alternate version"];
+    if (rel === "SPIN_OFF") return ["extra", "Spin-off"];
+    if (m.format === "MOVIE") return ["movie", rel === "SIDE_STORY" ? "Movie, optional" : "Movie"];
+    if (["TV", "TV_SHORT", "ONA"].includes(m.format) && rel !== "SIDE_STORY") return ["main", "Main story"];
+    return ["extra", "Optional extra"];
+  };
+  const list = [...nodes.values()].sort((x, y) => dateKey(x) - dateKey(y)).map((m) => ({ m, role: role(m), here: m.id === start }));
+  orderCache.set(malId, list);
+  return list;
+}
+async function loadWatchOrder(a, panel, req) {
+  panel.innerHTML = `<p class="note">Putting the series in order…</p>`;
+  try {
+    const list = await buildWatchOrder(a.mal_id);
+    if (req !== state.detailReq) return;
+    if (list.length < 2) { panel.innerHTML = `<p class="note">This is a single title: no sequels, prequels or extras to keep in order.</p>`; return; }
+    panel.innerHTML = `
+      <p class="note">${list.length} entries in release order. Watch the main story and movies in this order; extras and recaps are up to you.</p>
+      <ol class="order-list">${list.map(({ m, role, here }, i) => {
+        const id = m.idMal || `ani-${m.id}`;
+        const w = watchlist[id];
+        const year = m.startDate?.year || "TBA";
+        const fmt = FORMAT[m.format] || m.format || "";
+        const title = m.title?.english || m.title?.romaji || "Untitled";
+        return `<li class="order-item${here ? " is-here" : ""} role-${role[0]}">
+          <span class="order-no" aria-hidden="true">${i + 1}</span>
+          <button type="button" class="t-open" data-open="${esc(id)}" aria-label="Open ${esc(title)}"><img ${imgAttrs({ images: { webp: { large_image_url: m.coverImage?.large } }, mal_id: m.idMal || "" }, title)} alt="" loading="lazy"></button>
+          <div class="t-main">
+            <button type="button" class="t-title" data-open="${esc(id)}">${esc(title)}</button>
+            <span class="t-meta">${esc([fmt, m.episodes ? plural(m.episodes, "episode") : null, year].filter(Boolean).join(", "))}</span>
+            <span class="order-tags"><span class="role">${role[1]}</span>${here ? `<span class="here">You are here</span>` : ""}${w ? `<span class="mine">${w.list === "done" ? "Watched" : listLabel(w.list)}</span>` : ""}</span>
+          </div>
+        </li>`;
+      }).join("")}</ol>`;
+    // entries only on AniList open from what we already know
+    list.forEach(({ m }) => { if (!m.idMal) fromAni({ ...m, description: "", genres: [], studios: { nodes: [] } }); });
+  } catch (err) {
+    if (req !== state.detailReq) return;
+    const rel = relationsHTML(a);
+    panel.innerHTML = rel ? `<p class="note">The full watch order couldn't be built right now. Here are the titles directly connected to this one.</p>${rel}`
+      : `<div id="order-fail"></div>`;
+    if (!rel) failure($("order-fail"), "The watch order didn't load.", () => loadWatchOrder(a, panel, req), err);
+  }
+}
+
 async function loadEpisodes(a, panel, req, page = 1) {
   if (page === 1) panel.innerHTML = `<p class="note">Loading episodes…</p>`;
   try {
@@ -872,20 +961,30 @@ async function loadEpisodes(a, panel, req, page = 1) {
       panel.innerHTML = `
         <div class="ep-head">
           <p class="note" id="ep-summary"></p>
-          <label class="ep-toggle"><input type="checkbox" id="ep-hide-filler"> Hide filler and recap episodes</label>
+          <div class="ep-toggles">
+            <label class="ep-toggle"><input type="checkbox" id="ep-hide-filler"> Hide filler and recap episodes</label>
+            <label class="ep-toggle"><input type="checkbox" id="ep-spoilers"${watchlist[a.mal_id] ? " checked" : ""}> Hide titles of episodes I haven't watched</label>
+          </div>
         </div>
         <ol class="ep-list" id="ep-list"></ol>
         <div class="more-wrap"><button class="btn btn-ghost btn-sm" id="ep-more" hidden>Load more episodes</button></div>`;
       loadEpisodeThumbs(a, panel, req);
       $("ep-hide-filler").addEventListener("change", (e) => panel.classList.toggle("hide-filler", e.target.checked));
+      // Episode titles often give away what happens, so unwatched ones can stay hidden.
+      panel.classList.toggle("no-spoilers", !!watchlist[a.mal_id]);
+      $("ep-spoilers").addEventListener("change", (e) => panel.classList.toggle("no-spoilers", e.target.checked));
+      const reveal = (t) => { if (t) { t.classList.add("revealed"); t.removeAttribute("role"); t.removeAttribute("aria-label"); t.tabIndex = -1; } };
+      panel.addEventListener("click", (e) => reveal(e.target.closest(".ep-title.unseen")));
+      panel.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches(".ep-title.unseen")) { e.preventDefault(); reveal(e.target); } });
       $("ep-more").addEventListener("click", () => loadEpisodes(a, panel, req, +$("ep-more").dataset.next));
     }
     $("ep-list").insertAdjacentHTML("beforeend", eps.map((ep) => {
       const tags = [ep.filler && `<span class="tag filler" title="Filler: not from the original story">Filler</span>`, ep.recap && `<span class="tag recap" title="Recap: mostly earlier scenes">Recap</span>`].filter(Boolean).join("");
       const date = ep.aired ? new Date(ep.aired).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "";
+      const unseen = ep.mal_id > (watchlist[a.mal_id]?.progress || 0);
       return `<li class="${ep.filler || ep.recap ? "is-filler" : ""}">
         <span class="ep-no" data-ep="${ep.mal_id}">${ep.mal_id}</span>
-        <span class="ep-title">${esc(ep.title || `Episode ${ep.mal_id}`)}${ep.title_japanese ? `<small>${esc(ep.title_japanese)}</small>` : ""}</span>
+        <span class="ep-title${unseen ? " unseen" : ""}"${unseen ? ` tabindex="0" role="button" aria-label="Episode ${ep.mal_id} title hidden to avoid spoilers. Show it"` : ""}><span class="ep-real">${esc(ep.title || `Episode ${ep.mal_id}`)}${ep.title_japanese ? `<small>${esc(ep.title_japanese)}</small>` : ""}</span><span class="ep-hidden">Title hidden to avoid spoilers. Tap to show</span></span>
         <span class="ep-meta">${tags}${date ? `<span>${esc(date)}</span>` : ""}${ep.score ? `<span>★ ${ep.score.toFixed(2)}</span>` : ""}</span>
       </li>`;
     }).join(""));
@@ -1008,6 +1107,8 @@ function bindTracking(a) {
 $("d-close").addEventListener("click", () => els.dialog.close());
 els.dialog.addEventListener("click", (e) => { if (e.target === els.dialog) els.dialog.close(); });
 els.dialog.addEventListener("close", () => {
+  // The close event arrives a moment after close(); if another anime opened since, leave it alone.
+  if (els.dialog.open) return;
   els.dBody.innerHTML = ""; // stops trailer playback
   state.detailReq++;
   try { history.replaceState(null, "", location.pathname + location.search); } catch {}
@@ -1039,6 +1140,16 @@ async function loadRecs(id, req) {
   } catch {}
 }
 els.dBody.addEventListener("click", (e) => {
+  const st = e.target.closest("[data-studio]");
+  if (st) {
+    els.dialog.close();
+    state.query = "";
+    Object.assign(state.catalog, { producer: st.dataset.studio, producerName: st.dataset.studioName, order: "start_date" });
+    $("f-order").value = "start_date";
+    setView("catalog");
+    $("browse").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
+    return;
+  }
   const b = e.target.closest("[data-open]");
   if (b) { els.dialog.scrollTop = 0; openDetail(idOf(b.dataset.open)); }
 });
@@ -1373,6 +1484,7 @@ function catalogParams() {
   if (c.genre) q.set("genres", c.genre);
   if (c.letter) q.set("letter", c.letter);
   if (c.year) q.set("start_date", `${c.year}-01-01`);
+  if (c.producer) q.set("producers", c.producer);
   return "sfw&" + q.toString();
 }
 let genresLoaded = false;

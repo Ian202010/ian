@@ -716,3 +716,39 @@ details.t-group[open] > summary { margin-bottom: .6rem; }
 /* Long titles stay tidy: two lines on cards, the full name in the tooltip and the details window */
 .card h3, .spot-title, .t-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .next-grid.is-capped > li:nth-child(n + 9) { display: none; }
+
+/* ---------- From user research: trust, watch order, spoilers, studios, origin ---------- */
+.trust { text-wrap: balance; margin: .9rem 0 0; font-size: .85rem; font-weight: 700; color: #d8d2da; display: flex; align-items: center; gap: .45rem; }
+.trust::before { content: ""; width: .55rem; height: .55rem; border-radius: 50%; background: #3ecf7a; box-shadow: 0 0 0 3px rgba(62, 207, 122, .2); }
+/* links that leave the site say so */
+a[target="_blank"]:not(.btn)::after {
+  content: ""; display: inline-block; width: .7em; height: .7em; margin-left: .3em; vertical-align: -.05em; background: currentColor; opacity: .75;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17 17 7M8 7h9v9'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17 17 7M8 7h9v9'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+/* watch order */
+.order-list { list-style: none; margin: .8rem 0 0; padding: 0; display: grid; gap: .5rem; }
+.order-item { display: grid; grid-template-columns: 1.8rem auto 1fr; gap: .8rem; align-items: center; padding: .55rem .7rem; border-radius: 10px; background: var(--panel-2); }
+.order-item.is-here { box-shadow: inset 0 0 0 2px var(--red-soft); }
+.order-item.role-recap, .order-item.role-alt { opacity: .78; }
+.order-no { font-family: var(--display); font-size: 1.1rem; color: var(--muted); text-align: center; }
+.order-item .t-open img { width: 3rem; }
+.order-tags { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .15rem; }
+.order-tags span { padding: 0 .5rem; border-radius: 999px; font-size: .74rem; font-weight: 800; background: var(--bg); color: #d8d2da; }
+.role-main .role { color: #fff; background: #5a1418; }
+.role-movie .role { color: #fff; background: #3b2a5c; }
+.order-tags .here { background: var(--red); color: #fff; }
+.order-tags .mine { background: #1f4a33; color: #fff; }
+/* spoiler-safe episode titles */
+.ep-toggles { display: flex; flex-direction: column; gap: .2rem; }
+.ep-title .ep-hidden { display: none; }
+.no-spoilers .ep-title.unseen:not(.revealed) .ep-real { display: none; }
+.no-spoilers .ep-title.unseen:not(.revealed) .ep-hidden {
+  display: inline-block; cursor: pointer; padding: .15rem .6rem; border-radius: 6px; background: var(--bg); color: var(--muted); font-weight: 700; font-size: .85rem;
+}
+.no-spoilers .ep-title.unseen:not(.revealed):hover .ep-hidden { color: var(--text); }
+/* studios open their other anime */
+.studio-link { padding: 0; border: 0; background: none; color: var(--red-soft); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.studio-link:hover { color: #fff; }
+.facts li.origin { color: #ffd39a; }
+@media (max-width: 640px) { .order-item { grid-template-columns: 1.4rem auto 1fr; gap: .6rem; } }
