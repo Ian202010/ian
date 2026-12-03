@@ -1,4 +1,4 @@
-# Ianime (anime discovery page)
+# Animemory (anime discovery page)
 
 A complete anime discovery site: spotlight, trending, the weekly Japan broadcast schedule, a Coming soon
 tab in AniList's style, the full MyAnimeList catalog (A–Z, genres, years, season archive back to 1917),

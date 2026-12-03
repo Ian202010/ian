@@ -18,7 +18,7 @@ Visitors use English or Spanish.
 
 ## Product Purpose
 
-Ianime is a free anime guide: what's airing in Japan this week, what's coming soon, every anime on MyAnimeList, official trailers and where to watch, and a personal watchlist. Success is a visitor finding the show they wanted (by browsing or by describing it) and coming back to track it.
+Animemory is a free anime guide: what's airing in Japan this week, what's coming soon, every anime on MyAnimeList, official trailers and where to watch, and a personal watchlist. Success is a visitor finding the show they wanted (by browsing or by describing it) and coming back to track it.
 
 ## Positioning
 
@@ -29,7 +29,7 @@ Ianime is a free anime guide: what's airing in Japan this week, what's coming so
 - Data comes live from Jikan (MyAnimeList), AniList and Kitsu in the visitor's browser. There is no server and no account.
 - The watchlist (status, progress, score, notes) lives in the visitor's browser and can be exported and imported as a file.
 - Broadcast schedules are Japan time (JST); countdowns use the visitor's own clock.
-- Ianime never hosts or links to unofficial video. "Where to watch" lists official services only.
+- Animemory never hosts or links to unofficial video. "Where to watch" lists official services only.
 
 ## Capabilities and Constraints
 
@@ -40,5 +40,6 @@ Ianime is a free anime guide: what's airing in Japan this week, what's coming so
 
 ## Brand Commitments
 
-- Name: Ianime (logo: red "I" + "anime").
+- Name: Animemory (renamed from Ianime before launch: that name is used by a pirate streaming site). Wordmark: "ANIMEMORY" in heavy wide capitals, "MEMORY" in red.
 - The owner's reference: hianime's home page (spotlight and numbered trending row), in red. Dark theme with a red accent.
+- Visual direction chosen by the owner: "Eyecatch" (TV-anime title cards: flat red/ink/yellow fields, huge heavy type, outlined rank numerals, a title-card wipe).

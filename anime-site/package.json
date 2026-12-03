@@ -1,8 +1,8 @@
 {
-  "name": "ianime",
+  "name": "animemory",
   "private": true,
   "type": "module",
-  "description": "Ianime anime discovery page. The site itself needs no build; this only rebuilds the optional AI module.",
+  "description": "Animemory anime discovery page. The site itself needs no build; this only rebuilds the optional AI module.",
   "scripts": {
     "build:ai": "esbuild ai/identify.ts --bundle --format=esm --platform=browser --target=es2020 --minify --legal-comments=none --outfile=vendor/claude-identify.js"
   },

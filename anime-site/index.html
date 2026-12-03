@@ -3,20 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#121016">
-  <title>Ianime — find your next anime</title>
+  <meta name="theme-color" content="#0e0c0f">
+  <title>Animemory — find your next anime</title>
   <meta name="description" content="Spotlight picks, trending shows, what's airing this week, and your own watchlist.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.jikan.moe https://graphql.anilist.co https://kitsu.io https://kitsu.app https://api.anthropic.com; frame-src https://www.youtube-nocookie.com https://www.dailymotion.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' https://api.jikan.moe https://graphql.anilist.co https://kitsu.io https://kitsu.app https://api.anthropic.com; frame-src https://www.youtube-nocookie.com https://www.dailymotion.com; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Ianime — find your next anime">
+  <meta property="og:title" content="Animemory — find your next anime">
   <meta property="og:description" content="What's airing, what's coming soon, every anime A–Z, and a search for the show you can't remember the name of.">
   <meta property="og:image" content="og-image.png">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/archivo-wide-800-900-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/zen-kaku-gothic-new-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preconnect" href="https://graphql.anilist.co" crossorigin>
+  <link rel="preconnect" href="https://api.jikan.moe" crossorigin>
+  <link rel="preconnect" href="https://s4.anilist.co">
+  <link rel="dns-prefetch" href="https://cdn.myanimelist.net">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -25,7 +28,7 @@
     <button type="button" class="icon-btn" id="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="menu">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
     </button>
-    <a class="logo" href="./" aria-label="Ianime home">I<span>anime</span></a>
+    <a class="logo" href="./" aria-label="Animemory home">Ani<span>memory</span></a>
     <form class="search" id="search-form" role="search">
       <label class="visually-hidden" for="search-input">Search anime</label>
       <input id="search-input" type="search" placeholder="Search anime…" autocomplete="off">
@@ -102,11 +105,12 @@
     </section>
 
     <section class="block" id="spotlight" aria-labelledby="spot-title">
-      <div class="block-head">
+      <div class="block-head band band-red">
         <div>
           <h2 id="spot-title" class="block-title">Spotlight</h2>
           <p class="block-sub">What fans are talking about this week</p>
         </div>
+        <span class="head-no" id="spot-count" aria-hidden="true"></span>
         <div class="row-nav">
           <button type="button" class="spot-arrow" id="spot-prev" aria-label="Scroll spotlight back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
           <button type="button" class="spot-arrow" id="spot-next" aria-label="Scroll spotlight forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
@@ -116,11 +120,12 @@
     </section>
 
     <section class="block" id="trending" aria-labelledby="trending-title">
-      <div class="block-head">
+      <div class="block-head band band-paper">
         <div>
           <h2 id="trending-title" class="block-title">Trending</h2>
           <p class="block-sub">The ten most-watched shows right now</p>
         </div>
+        <span class="head-no" aria-hidden="true">10</span>
         <div class="row-nav">
           <button type="button" class="spot-arrow" id="trend-prev" aria-label="Scroll trending back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
           <button type="button" class="spot-arrow" id="trend-next" aria-label="Scroll trending forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
@@ -130,16 +135,23 @@
     </section>
 
     <section class="block" id="onair" aria-labelledby="onair-title">
-      <div class="block-head">
-        <h2 id="onair-title" class="block-title">On air <span id="onair-day">today</span></h2>
-        <p class="note">Times are Japan time (JST). Countdowns are from now, wherever you are.</p>
+      <div class="block-head band band-yellow">
+        <div>
+          <h2 id="onair-title" class="block-title">On air <span id="onair-day">today</span></h2>
+          <p class="block-sub">Broadcast times are Japan time (JST). Countdowns are from now, wherever you are.</p>
+        </div>
       </div>
       <div class="days" role="tablist" aria-label="Day of the week" id="days"></div>
       <div class="strip" id="strip" aria-live="polite"></div>
     </section>
 
-    <section class="block" id="browse" aria-labelledby="browse-title">
-      <h2 id="browse-title" class="visually-hidden">Browse anime</h2>
+    <section class="block eyecatch" id="browse" aria-label="Browse anime">
+      <div class="block-head band band-red">
+        <div>
+          <h2 class="block-title"><span class="visually-hidden">Browse: </span><span id="browse-title">This season</span></h2>
+          <p class="block-sub" id="browse-sub">Everything airing in Japan this season</p>
+        </div>
+      </div>
       <nav class="tabs" role="tablist" aria-label="Browse lists" id="tabs">
         <button type="button" role="tab" data-view="season" aria-selected="true">This season</button>
         <button type="button" role="tab" data-view="top" aria-selected="false">Top rated</button>
@@ -244,10 +256,10 @@
   </main>
 
   <footer class="footer">
+    <p class="foot-mark" aria-hidden="true">Ani<span>memory</span></p>
     <div class="foot-brand">
-      <a class="logo" href="./" aria-label="Ianime home">I<span>anime</span></a>
       <p class="foot-tag">Find your next anime, or the one you can't remember the name of.</p>
-      <a class="btn btn-ghost btn-sm support-foot" id="support-foot" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg> Support Ianime</a>
+      <a class="btn btn-ghost btn-sm support-foot" id="support-foot" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg> Support Animemory</a>
     </div>
     <nav class="foot-nav" aria-label="Browse">
       <p class="menu-group">Browse</p>
@@ -259,20 +271,20 @@
     </nav>
     <div class="foot-about">
       <p class="menu-group">About</p>
-    <p>Anime info from <a href="https://jikan.moe" target="_blank" rel="noopener">Jikan</a> (MyAnimeList data) and <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Ianime doesn't host videos; "Where to watch" links go to official streaming services. Your watchlist is saved in this browser only.</p>
-    <p><strong>Privacy:</strong> Ianime has no accounts, ads or tracking. Your watchlist and, if you add one, your Claude API key are stored only in this browser. Searches go directly from your browser to the anime databases (and to Anthropic when you use AI with your key).</p>
-    <p id="affiliate-note" hidden><strong>Shopping links:</strong> "Buy & read" links go to Amazon. As an Amazon Associate, Ianime earns from qualifying purchases, at no extra cost to you.</p>
+    <p>Anime info from <a href="https://jikan.moe" target="_blank" rel="noopener">Jikan</a> (MyAnimeList data) and <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Animemory doesn't host videos; "Where to watch" links go to official streaming services. Your watchlist is saved in this browser only.</p>
+    <p><strong>Privacy:</strong> Animemory has no accounts, ads or tracking. Your watchlist and, if you add one, your Claude API key are stored only in this browser. Searches go directly from your browser to the anime databases (and to Anthropic when you use AI with your key).</p>
+    <p id="affiliate-note" hidden><strong>Shopping links:</strong> "Buy & read" links go to Amazon. As an Amazon Associate, Animemory earns from qualifying purchases, at no extra cost to you.</p>
     </div>
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <dialog id="detail" aria-labelledby="d-title">
+  <dialog id="detail" class="eyecatch" aria-labelledby="d-title">
     <button type="button" class="close" id="d-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <div id="d-body"></div>
   </dialog>
 
-  <script src="config.js"></script>
-  <script src="app.js"></script>
+  <script src="config.js" defer></script>
+  <script src="app.js" defer></script>
 </body>
 </html>

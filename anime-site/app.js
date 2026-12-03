@@ -1,10 +1,12 @@
-// Ianime — anime discovery page.
+// Animemory — anime discovery page.
 // Data: Jikan (https://jikan.moe, MyAnimeList data) for the catalog and details,
 // AniList (https://anilist.co/graphiql) for trending, exact episode countdowns, banners and extra trailers.
 // Endpoints and parameters checked against Jikan's OpenAPI spec (jikan-me/jikan-rest).
 const API = "https://api.jikan.moe/v4";
 const ANILIST = "https://graphql.anilist.co";
-const WL_KEY = "ianime.watchlist.v1";
+const WL_KEY = "animemory.watchlist.v1";
+// Carry over lists saved under the site's earlier name.
+try { const old = localStorage.getItem("ianime.watchlist.v1"); if (old && !localStorage.getItem(WL_KEY)) localStorage.setItem(WL_KEY, old); } catch {}
 
 const DAYS = [
   ["monday", "Mon", "月"], ["tuesday", "Tue", "火"], ["wednesday", "Wed", "水"],
@@ -283,7 +285,7 @@ function imgAttrs(a, title = displayTitle(a), first = null) {
   if (first) sources.unshift(first);
   const [src, ...rest] = sources;
   const mal = typeof a.mal_id === "number" ? a.mal_id : "";
-  return `src="${esc(src || placeholderImg(title))}" data-alt-src="${esc(rest.join(" "))}" data-mal="${mal}" data-title="${esc(title)}"${src ? "" : ' data-need-cover="1"'}`;
+  return `decoding="async" src="${esc(src || placeholderImg(title))}" data-alt-src="${esc(rest.join(" "))}" data-mal="${mal}" data-title="${esc(title)}"${src ? "" : ' data-need-cover="1"'}`;
 }
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const safeUrl = (u) => (typeof u === "string" && /^https?:\/\//i.test(u) ? u : "#");
@@ -351,7 +353,7 @@ async function selectDay(key) {
   els.days.querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", b.dataset.day === key));
   const idx = DAYS.findIndex((d) => d[0] === key);
   const dayName = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][idx];
-  els.dayLabel.textContent = idx === jstDayIndex() ? `today in Japan (${dayName})` : `${dayName} in Japan`;
+  els.dayLabel.textContent = idx === jstDayIndex() ? "today" : dayName;
   rove(els.days);
   els.strip.innerHTML = `<p class="empty">Loading the ${key} schedule…</p>`;
   try {
@@ -571,7 +573,7 @@ function renderTracker() {
       ${w.list === "done" || w.list === "dropped" ? "" : plusOne(w)}
     </li>`;
   els.tracker.innerHTML = `
-    <ul class="stats" aria-label="Your watching stats">${trackerStats().map(([n, l]) => `<li><b>${esc(n)}</b><span>${esc(l)}</span></li>`).join("")}</ul>
+    <p class="stats" aria-label="Your watching stats">${trackerStats().map(([n, l]) => `<span><b>${esc(n)}</b> ${esc(l)}</span>`).join("")}</p>
     <section class="t-group" aria-labelledby="t-next">
       <h3 id="t-next">Up next <span class="count">${watching.length}</span></h3>
       ${watching.length ? `<ul class="next-grid${watching.length > 8 && !state.showAllNext ? " is-capped" : ""}">${watching.map((w) => `
@@ -623,12 +625,26 @@ els.tracker.addEventListener("click", (e) => {
   if (e.target.closest("[data-go-find]")) { $("find").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" }); $("mem-input").focus({ preventScroll: true }); }
 });
 
+const BROWSE_SUB = {
+  season: "Everything airing in Japan this season",
+  top: "The highest-scored anime of all time on MyAnimeList",
+  popular: "The anime the most people have on their lists",
+  gems: "Well-loved shows that fewer people have found",
+  soon: "Premieres, this week's episodes and the most-awaited shows",
+  catalog: "Every anime on MyAnimeList, A to Z, with filters",
+  archive: "Any season, all the way back to 1917",
+  watchlist: "What you're watching, what's next, and everything you saved",
+  search: "Titles that match what you typed",
+};
 function setView(view) {
   if (view !== "search") state.lastView = view;
   state.view = view;
   els.tabs.querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", b.dataset.view === view));
   rove(els.tabs);
-  els.tabs.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  const active = els.tabs.querySelector('[aria-selected="true"]');
+  $("browse-title").textContent = view === "search" ? "Search results" : active ? active.firstChild.textContent.trim() : "Browse";
+  $("browse-sub").textContent = BROWSE_SUB[view] || "";
+  active?.scrollIntoView({ block: "nearest", inline: "nearest" });
   if (view === "catalog") loadGenres();
   loadView(true);
 }
@@ -640,8 +656,21 @@ function clearSearch() {
 }
 els.tabs.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-view]");
-  if (b) { state.query = ""; setView(b.dataset.view); }
+  if (!b) return;
+  if (b.getAttribute("aria-selected") !== "true") eyecatch($("browse"), b.firstChild.textContent.trim());
+  state.query = ""; setView(b.dataset.view);
 });
+// The site's signature: a red title card sweeps across, like an anime eyecatch, then reveals what's next.
+function eyecatch(el, text) {
+  if (reduceMotion || !el) return;
+  el.classList.remove("is-wiping");
+  el.dataset.wipe = String(text || "").slice(0, 90);
+  if (el.id === "browse") el.style.setProperty("--wipe-top", `${els.tabs.offsetTop + els.tabs.offsetHeight + 8}px`);
+  void el.offsetWidth; // restart the animation
+  el.classList.add("is-wiping");
+  clearTimeout(el._wipeT);
+  el._wipeT = setTimeout(() => el.classList.remove("is-wiping"), 700);
+}
 els.more.addEventListener("click", () => {
   if (state.view === "gems") { gems.page += 1; return loadGems(false); }
   state.page += 1; loadView(false);
@@ -669,7 +698,10 @@ async function openDetail(id, autoplay = false) {
   const isMal = typeof id === "number";
   if (quick) renderDetail(quick, isMal);
   else els.dBody.innerHTML = `<div class="d-wrap"><p>Loading…</p></div>`;
-  if (!els.dialog.open) els.dialog.showModal();
+  if (!els.dialog.open) {
+    els.dialog.showModal();
+    eyecatch(els.dialog, quick ? displayTitle(quick) : "Animemory");
+  }
   if (!isMal) return; // AniList-only entry: everything we know is already shown
   try { history.replaceState(null, "", `#anime-${id}`); } catch {}
   try {
@@ -720,7 +752,7 @@ async function findTrailer(a, req) {
 }
 
 /* ---------- Earning: support link and "Buy & read" shopping links (settings in config.js) ---------- */
-const CONFIG = window.IANIME_CONFIG || {};
+const CONFIG = window.ANIMEMORY_CONFIG || {};
 // only real web addresses are used
 const cfgUrl = (u) => (typeof u === "string" && /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : "");
 const AMAZON_STORE = /^www\.amazon\.[a-z.]{2,8}$/i.test(CONFIG.amazonStore || "") ? CONFIG.amazonStore : "www.amazon.com";
@@ -737,7 +769,7 @@ function shopHTML(a) {
   const links = [read, ["Blu-ray & DVD", `${t} Blu-ray`], ["Figures & merch", `${t} figure`]].filter(Boolean);
   return `<div class="d-section links shop"><h3>Buy &amp; read</h3><ul>${links.map(([label, q]) =>
     `<li><a href="${esc(amazonLink(q))}" target="_blank" rel="sponsored noopener">${esc(label)}</a></li>`).join("")}</ul>
-    ${AMAZON_TAG ? `<p class="where-note">Ianime may earn a commission from these links, at no extra cost to you.</p>` : ""}</div>`;
+    ${AMAZON_TAG ? `<p class="where-note">Animemory may earn a commission from these links, at no extra cost to you.</p>` : ""}</div>`;
 }
 (function setUpEarning() {
   const support = cfgUrl(CONFIG.supportUrl);
@@ -860,7 +892,7 @@ function renderDetail(a, partial) {
           </div>
           <div class="d-section where">
             <h3>Where to watch</h3>
-            <p class="where-note">Ianime doesn't play episodes. These are the official services that stream it. What each one offers, including subtitles and dubs, depends on your country.</p>
+            <p class="where-note">Animemory doesn't play episodes. These are the official services that stream it. What each one offers, including subtitles and dubs, depends on your country.</p>
             ${a.streaming?.length
               ? `<ul>${a.streaming.map((x) => `<li><a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">${esc(x.name)}</a></li>`).join("")}</ul>`
               : `<p>${partial ? "Checking streaming services…" : "No official streaming links listed yet."}</p>`}
@@ -1225,16 +1257,18 @@ async function loadHomeFromJikan() {
 }
 // Spotlight: a row of wide cards under the search hero (no auto-rotation, so nothing moves on its own).
 function renderSpotlight(items) {
+  $("spot-count").textContent = items.length;
   els.spot.innerHTML = items.map((a, i) => `
     <article class="spot-card">
-      <button class="spot-open" data-detail="${esc(a.mal_id)}" aria-label="See details: ${esc(displayTitle(a))}">
+      <span class="spot-rank" aria-hidden="true">${i + 1}</span>
+      <button class="spot-open" data-detail="${esc(a.mal_id)}" aria-label="Number ${i + 1} trending. See details: ${esc(displayTitle(a))}">
         <img class="spot-img${a.banner ? " is-banner" : ""}" ${imgAttrs(a, displayTitle(a), a.banner)} alt="" ${i > 1 ? 'loading="lazy"' : ""}>
       </button>
       <div class="spot-info">
         <button class="spot-portrait" data-detail="${esc(a.mal_id)}" tabindex="-1" aria-hidden="true"><img ${imgAttrs(a)} alt="" ${i > 1 ? 'loading="lazy"' : ""}></button>
         <div class="spot-text">
-        <p class="spot-meta"><b>#${i + 1} trending</b>${a.score ? `<span class="star">★ ${fmtScore(a)}</span>` : ""}<span>${esc([a.type, a.episodes ? `${a.episodes} eps` : "Airing"].filter(Boolean).join(", "))}</span></p>
         <h3 class="spot-title" title="${esc(displayTitle(a))}">${esc(displayTitle(a))}</h3>
+        <p class="spot-meta">${a.score ? `<span class="star">★ ${fmtScore(a)}</span>` : ""}<span>${esc([a.type, a.episodes ? `${a.episodes} eps` : "Airing"].filter(Boolean).join(", "))}</span></p>
         <p class="spot-genres">${esc((a.genres || []).slice(0, 3).map((g) => g.name).join(", "))}</p>
         </div>
         <div class="spot-actions">
@@ -1250,14 +1284,14 @@ function renderSpotlight(items) {
 function renderFindArt(list) {
   const art = $("find-art");
   if (!art) return;
-  art.innerHTML = list.slice(0, 8).map((a) => `<img ${imgAttrs(a)} alt="">`).join("");
+  art.innerHTML = list.slice(0, 3).map((a) => `<img ${imgAttrs(a)} alt="">`).join("");
 }
 function renderTrending(list) {
   renderFindArt(list);
   els.trend.innerHTML = list.map((a, i) => `
     <button class="trend" data-id="${esc(a.mal_id)}" aria-label="Trending number ${i + 1}: ${esc(displayTitle(a))}">
       <img ${imgAttrs(a)} alt="" loading="lazy">
-      <span class="rank" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>
+      <span class="rank" aria-hidden="true">${i + 1}</span>
       <span class="t-name" aria-hidden="true">${esc(displayTitle(a))}</span>
     </button>`).join("");
 }
@@ -1595,10 +1629,10 @@ function buildArchive() {
 
 /* ---------- Watchlist export / import (people want to own their list) ---------- */
 $("wl-export").addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify({ app: "ianime", version: 1, exported: new Date().toISOString(), items: watchlist }, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify({ app: "animemory", version: 1, exported: new Date().toISOString(), items: watchlist }, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `ianime-watchlist-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `animemory-watchlist-${new Date().toISOString().slice(0, 10)}.json`;
   document.body.append(a);
   a.click();
   a.remove();
@@ -1633,7 +1667,7 @@ $("wl-import").addEventListener("change", async (e) => {
       els.status.textContent = "Import undone.";
     });
   } catch {
-    els.status.textContent = "That file isn't an Ianime watchlist export. Choose the .json file you exported.";
+    els.status.textContent = "That file isn't an Animemory watchlist export. Choose the .json file you exported.";
   }
 });
 
@@ -2033,7 +2067,7 @@ async function findFromMemory(text) {
   await Promise.all([tryAI(), tryFree()]);
 }
 // Visitor's own Claude API key: stays in this browser (localStorage), sent only to Anthropic.
-const AI_KEY = "ianime.anthropicKey";
+const AI_KEY = "animemory.anthropicKey";
 let aiKeyMemory = "";
 function getAIKey() {
   try { return localStorage.getItem(AI_KEY) || aiKeyMemory; } catch { return aiKeyMemory; }
