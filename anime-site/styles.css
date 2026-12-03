@@ -90,7 +90,7 @@
 /* ---------- Base ---------- */
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 5rem; scrollbar-color: #4a434e var(--ink); }
-body { margin: 0; background: var(--ink); color: var(--paper); font-family: var(--body); font-size: 1rem; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--ink); color: var(--paper); font-family: var(--body); font-size: 1rem; line-height: 1.6; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-size-adjust: 100%; }
 img { display: block; max-width: 100%; }
 a { color: var(--red-text); text-underline-offset: 3px; }
 a:hover { color: var(--paper); }
@@ -113,7 +113,7 @@ input[type="checkbox"] { accent-color: var(--red); width: 1.1rem; height: 1.1rem
 
 /* the display voice: a heavy modern grotesque, set tight */
 .display, .block-title, .find h1, .d-wrap h2, .logo, .stats b, .trend .rank, .foot-mark {
-  font-family: var(--display); font-weight: 800; letter-spacing: -.025em; line-height: 1;
+  font-family: var(--display); font-weight: 800; letter-spacing: -.025em; line-height: 1; text-rendering: optimizeLegibility; font-kerning: normal;
 }
 
 /* ---------- Header ---------- */
@@ -379,6 +379,8 @@ input[type="checkbox"] { accent-color: var(--red); width: 1.1rem; height: 1.1rem
 
 /* ---------- On air: the yellow band ---------- */
 #onair { padding-bottom: .5rem; }
+/* below the first screen: skip layout and paint until the reader scrolls near */
+#trending, #onair { content-visibility: auto; contain-intrinsic-size: auto 46rem; }
 #onair .block-head { align-items: flex-end; }
 #onair-day { white-space: nowrap; }
 .days { display: flex; gap: .35rem; margin-bottom: 1.25rem; overflow-x: auto; scrollbar-width: none; }

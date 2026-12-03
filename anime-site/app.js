@@ -47,8 +47,10 @@ const idOf = (v) => (/^\d+$/.test(String(v)) ? +v : String(v));
 
 /* ---------- Jikan, with a polite queue (about 3 requests/second allowed) ---------- */
 let queue = Promise.resolve();
+const inflight = new Map(); // one request per address, even if asked for twice
 function api(url, tries = 3) {
   if (state.cache.has(url)) return Promise.resolve(state.cache.get(url));
+  if (inflight.has(url)) return inflight.get(url);
   const run = async () => {
     for (let i = 0; i < tries; i++) {
       const res = await fetch(url).catch(() => null);
@@ -64,6 +66,8 @@ function api(url, tries = 3) {
   };
   const p = queue.then(run);
   queue = p.catch(() => {}).then(() => wait(400));
+  inflight.set(url, p);
+  p.catch(() => {}).finally(() => inflight.delete(url));
   return p;
 }
 
@@ -1218,6 +1222,18 @@ els.dBody.addEventListener("click", (e) => {
   }
   const b = e.target.closest("[data-open]");
   if (b) { els.dialog.scrollTop = 0; openDetail(idOf(b.dataset.open)); }
+});
+
+// Start loading a show's details when the pointer rests on it, so the dialog opens complete.
+let warmTimer = 0;
+document.addEventListener("pointerover", (e) => {
+  if (e.pointerType !== "mouse") return;
+  const b = e.target.closest("[data-open], [data-open-id], .card-open, .slot, .trend[data-id], .soon-open");
+  clearTimeout(warmTimer);
+  if (!b) return;
+  const id = idOf(b.dataset.open ?? b.dataset.openId ?? b.dataset.id);
+  if (typeof id !== "number") return;
+  warmTimer = setTimeout(() => api(`${API}/anime/${id}/full`, 1).catch(() => {}), 180);
 });
 
 /* ---------- Spotlight + Trending (AniList trending, Jikan as backup) ---------- */
