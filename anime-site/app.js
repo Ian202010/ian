@@ -396,7 +396,7 @@ els.strip.addEventListener("click", (e) => {
 function cardHTML(a) {
   return `
     <article class="card">
-      <button class="card-open" data-id="${esc(a.mal_id)}">
+      <button class="card-open" data-id="${esc(a.mal_id)}" title="${esc(displayTitle(a))}">
         <div class="poster">
           <img ${imgAttrs(a)} alt="" loading="lazy">
           ${a.score ? `<span class="score" aria-label="Score ${fmtScore(a)}">★ ${fmtScore(a)}</span>` : ""}
@@ -569,7 +569,7 @@ function renderTracker() {
     <ul class="stats" aria-label="Your watching stats">${trackerStats().map(([n, l]) => `<li><b>${esc(n)}</b><span>${esc(l)}</span></li>`).join("")}</ul>
     <section class="t-group" aria-labelledby="t-next">
       <h3 id="t-next">Up next <span class="count">${watching.length}</span></h3>
-      ${watching.length ? `<ul class="next-grid">${watching.map((w) => `
+      ${watching.length ? `<ul class="next-grid${watching.length > 8 && !state.showAllNext ? " is-capped" : ""}">${watching.map((w) => `
         <li class="next-card">
           <button class="t-open" data-open-id="${esc(w.mal_id)}" aria-label="Open ${esc(w.title)}"><img ${imgAttrs(w, w.title)} alt="" loading="lazy"></button>
           <div class="t-main">
@@ -579,7 +579,8 @@ function renderTracker() {
             <span class="t-meta">Watched ${w.progress || 0}${totalOf(w) ? ` of ${totalOf(w)}` : ""}</span>
           </div>
           ${plusOne(w)}
-        </li>`).join("")}</ul>`
+        </li>`).join("")}</ul>
+        ${watching.length > 8 && !state.showAllNext ? `<div class="more-wrap"><button type="button" class="btn btn-ghost btn-sm" data-show-all-next>Show all ${watching.length}</button></div>` : ""}`
         : `<p class="note">Nothing in progress. Press +1 on a show below, or set a show to Watching in its details, and it moves here.</p>`}
     </section>
     ${groups.map(([key, label, open]) => {
@@ -609,6 +610,7 @@ function bump(id) {
 els.tracker.addEventListener("click", (e) => {
   const plus = e.target.closest("[data-plus]");
   if (plus) return bump(plus.dataset.plus);
+  if (e.target.closest("[data-show-all-next]")) { state.showAllNext = true; return renderTracker(); }
   const open = e.target.closest("[data-open-id]");
   if (open) return openDetail(idOf(open.dataset.openId));
   const go = e.target.closest("[data-go-view]");
@@ -1087,7 +1089,7 @@ function renderSpotlight(items) {
         <button class="spot-portrait" data-detail="${esc(a.mal_id)}" tabindex="-1" aria-hidden="true"><img ${imgAttrs(a)} alt="" ${i > 1 ? 'loading="lazy"' : ""}></button>
         <div class="spot-text">
         <p class="spot-meta"><b>#${i + 1} trending</b>${a.score ? `<span class="star">★ ${fmtScore(a)}</span>` : ""}<span>${esc([a.type, a.episodes ? `${a.episodes} eps` : "Airing"].filter(Boolean).join(", "))}</span></p>
-        <h3 class="spot-title">${esc(displayTitle(a))}</h3>
+        <h3 class="spot-title" title="${esc(displayTitle(a))}">${esc(displayTitle(a))}</h3>
         <p class="spot-genres">${esc((a.genres || []).slice(0, 3).map((g) => g.name).join(", "))}</p>
         </div>
         <div class="spot-actions">
@@ -1103,7 +1105,7 @@ function renderSpotlight(items) {
 function renderFindArt(list) {
   const art = $("find-art");
   if (!art) return;
-  art.innerHTML = list.slice(0, 12).map((a) => `<img ${imgAttrs(a)} alt="" loading="lazy">`).join("");
+  art.innerHTML = list.slice(0, 8).map((a) => `<img ${imgAttrs(a)} alt="">`).join("");
 }
 function renderTrending(list) {
   renderFindArt(list);

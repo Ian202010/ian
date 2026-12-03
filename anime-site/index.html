@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -22,7 +22,7 @@
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
-    <button class="icon-btn" id="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="menu">
+    <button type="button" class="icon-btn" id="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="menu">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
     </button>
     <a class="logo" href="./" aria-label="Ianime home">I<span>anime</span></a>
@@ -34,10 +34,10 @@
       </button>
     </form>
     <div class="top-actions">
-      <button class="icon-btn" id="search-toggle" aria-label="Show search" aria-expanded="false">
+      <button type="button" class="icon-btn" id="search-toggle" aria-label="Show search" aria-expanded="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
       </button>
-      <button class="icon-btn wl-btn" id="wl-btn" aria-label="Open my watchlist">
+      <button type="button" class="icon-btn wl-btn" id="wl-btn" aria-label="Open my watchlist">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
         <span id="wl-badge" class="badge" hidden>0</span>
       </button>
@@ -60,7 +60,7 @@
     <a href="#browse" data-go="archive">Season archive</a>
     <p class="menu-group">You</p>
     <a href="#browse" data-go="watchlist">My watchlist</a>
-    <button class="menu-random" data-random>Surprise me with a random anime</button>
+    <button type="button" class="menu-random" data-random>Surprise me with a random anime</button>
   </nav>
 
   <main id="main">
@@ -73,7 +73,7 @@
           <textarea id="mem-input" rows="2" maxlength="800" placeholder="e.g. a boy whose body stretches like rubber sails with pirates looking for a treasure"></textarea>
           <button class="btn btn-red" type="submit">Find it</button>
         </form>
-        <div class="mem-examples" id="mem-examples" aria-label="Example descriptions">
+        <div class="mem-examples" id="mem-examples" role="group" aria-label="Example descriptions">
           <span>Try:</span>
           <button type="button">90s anime about bounty hunters in space</button>
           <button type="button">girl swaps bodies with a boy from the countryside</button>
@@ -106,8 +106,8 @@
           <p class="block-sub">What fans are talking about this week</p>
         </div>
         <div class="row-nav">
-          <button class="spot-arrow" id="spot-prev" aria-label="Scroll spotlight back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-          <button class="spot-arrow" id="spot-next" aria-label="Scroll spotlight forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          <button type="button" class="spot-arrow" id="spot-prev" aria-label="Scroll spotlight back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+          <button type="button" class="spot-arrow" id="spot-next" aria-label="Scroll spotlight forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
         </div>
       </div>
       <div class="spot-row" id="spot-row"><div class="spot-card skeleton"></div><div class="spot-card skeleton"></div><div class="spot-card skeleton"></div></div>
@@ -120,8 +120,8 @@
           <p class="block-sub">The ten most-watched shows right now</p>
         </div>
         <div class="row-nav">
-          <button class="spot-arrow" id="trend-prev" aria-label="Scroll trending back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-          <button class="spot-arrow" id="trend-next" aria-label="Scroll trending forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          <button type="button" class="spot-arrow" id="trend-prev" aria-label="Scroll trending back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+          <button type="button" class="spot-arrow" id="trend-next" aria-label="Scroll trending forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
         </div>
       </div>
       <div class="trend-row" id="trend-row"></div>
@@ -139,14 +139,14 @@
     <section class="block" id="browse" aria-labelledby="browse-title">
       <h2 id="browse-title" class="visually-hidden">Browse anime</h2>
       <nav class="tabs" role="tablist" aria-label="Browse lists" id="tabs">
-        <button role="tab" data-view="season" aria-selected="true">This season</button>
-        <button role="tab" data-view="top" aria-selected="false">Top rated</button>
-        <button role="tab" data-view="popular" aria-selected="false">Most popular</button>
-        <button role="tab" data-view="gems" aria-selected="false">Hidden gems</button>
-        <button role="tab" data-view="soon" aria-selected="false">Coming soon</button>
-        <button role="tab" data-view="catalog" aria-selected="false">All anime</button>
-        <button role="tab" data-view="archive" aria-selected="false">Season archive</button>
-        <button role="tab" data-view="watchlist" aria-selected="false">My watchlist <span id="wl-count" class="count">0</span></button>
+        <button type="button" role="tab" data-view="season" aria-selected="true">This season</button>
+        <button type="button" role="tab" data-view="top" aria-selected="false">Top rated</button>
+        <button type="button" role="tab" data-view="popular" aria-selected="false">Most popular</button>
+        <button type="button" role="tab" data-view="gems" aria-selected="false">Hidden gems</button>
+        <button type="button" role="tab" data-view="soon" aria-selected="false">Coming soon</button>
+        <button type="button" role="tab" data-view="catalog" aria-selected="false">All anime</button>
+        <button type="button" role="tab" data-view="archive" aria-selected="false">Season archive</button>
+        <button type="button" role="tab" data-view="watchlist" aria-selected="false">My watchlist <span id="wl-count" class="count">0</span></button>
       </nav>
       <div class="filters" id="gems-filters" hidden>
         <div class="filter-row">
@@ -170,7 +170,7 @@
               <option value="favorites">Most favorited</option>
             </select>
           </label>
-          <button class="btn btn-ghost btn-sm" data-random>Surprise me</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-random>Surprise me</button>
         </div>
         <details class="filter-box" id="f-box">
           <summary>Filters <span id="f-count"></span></summary>
@@ -196,12 +196,12 @@
             <select id="f-year"><option value="">Any year</option></select>
           </label>
         </div>
-        <div class="letters" id="f-letters" aria-label="Starts with letter"></div>
+        <div class="letters" id="f-letters" role="group" aria-label="Starts with letter"></div>
         </details>
       </div>
       <div class="filters" id="archive-filters" hidden>
         <div class="filter-row">
-          <button class="spot-arrow" id="a-prev" aria-label="Previous season"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+          <button type="button" class="spot-arrow" id="a-prev" aria-label="Previous season"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
           <label>Season
             <select id="a-season">
               <option value="winter">Winter</option><option value="spring">Spring</option>
@@ -209,7 +209,7 @@
             </select>
           </label>
           <label>Year <select id="a-year"></select></label>
-          <button class="spot-arrow" id="a-next" aria-label="Next season"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          <button type="button" class="spot-arrow" id="a-next" aria-label="Next season"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
           <label>Type
             <select id="a-type">
               <option value="">All types</option><option value="tv">TV</option><option value="movie">Movie</option>
@@ -220,24 +220,24 @@
       </div>
       <div class="filters" id="wl-tools" hidden>
         <div class="filter-row">
-          <button class="btn btn-ghost btn-sm" id="wl-export">Export my list</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="wl-export">Export my list</button>
           <label class="btn btn-ghost btn-sm file-btn">Import a list<input type="file" id="wl-import" accept="application/json,.json"></label>
         </div>
       </div>
       <p class="status" id="status" aria-live="polite"></p>
       <div id="soon" hidden>
         <div class="soon-modes" id="soon-modes" role="tablist" aria-label="Coming soon">
-          <button role="tab" data-mode="week" aria-selected="true">Airing this week</button>
-          <button role="tab" data-mode="premieres" aria-selected="false">Premiering soon</button>
-          <button role="tab" data-mode="anticipated" aria-selected="false">Most anticipated</button>
+          <button type="button" role="tab" data-mode="week" aria-selected="true">Airing this week</button>
+          <button type="button" role="tab" data-mode="premieres" aria-selected="false">Premiering soon</button>
+          <button type="button" role="tab" data-mode="anticipated" aria-selected="false">Most anticipated</button>
         </div>
         <p class="note">Countdowns and times are in your own time zone.</p>
         <div id="soon-list" aria-live="polite"></div>
-        <div class="more-wrap"><button class="btn btn-ghost" id="soon-more" hidden>Show more anime</button></div>
+        <div class="more-wrap"><button type="button" class="btn btn-ghost" id="soon-more" hidden>Show more anime</button></div>
       </div>
       <div class="tracker" id="tracker" hidden></div>
       <div class="grid" id="grid"></div>
-      <div class="more-wrap"><button class="btn btn-ghost" id="more" hidden>Show more anime</button></div>
+      <div class="more-wrap"><button type="button" class="btn btn-ghost" id="more" hidden>Show more anime</button></div>
     </section>
   </main>
 
@@ -264,7 +264,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <dialog id="detail" aria-labelledby="d-title">
-    <button class="close" id="d-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <button type="button" class="close" id="d-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <div id="d-body"></div>
   </dialog>
 

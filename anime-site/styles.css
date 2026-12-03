@@ -218,7 +218,7 @@ dialog[open] { animation: pop .18s ease-out; }
 
 .footer {
   display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(10rem, .7fr) minmax(16rem, 1.4fr); gap: 2rem 3rem;
-  padding: 3rem var(--gutter) 3rem; margin-top: 3rem; border-top: 1px solid var(--line); background: #0e0c11; color: var(--muted); font-size: .85rem;
+  padding: 3rem var(--gutter) 3rem; margin-top: 1.5rem; border-top: 1px solid var(--line); background: #0e0c11; color: var(--muted); font-size: .85rem;
 }
 .foot-brand .logo { font-size: 1.7rem; }
 .footer .foot-tag { margin: .6rem 0 0; max-width: 30ch; color: #d8d2da; font-size: .95rem; }
@@ -579,6 +579,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
   mask-composite: intersect; opacity: .55;
 }
 .find-art img { width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: 8px; background: var(--panel-2); }
+.find-art img:nth-child(n + 9) { display: none; }
 .find-art img:nth-child(4n + 2), .find-art img:nth-child(4n + 4) { transform: translateY(2.2rem); }
 .find-inner { position: relative; max-width: 46rem; }
 .find h1 {
@@ -587,6 +588,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
 }
 .find-lead { display: block; margin: 0 0 1.25rem; color: #ddd7df; font-size: 1.05rem; max-width: 56ch; }
 .find .mem-form textarea { font-size: 1.1rem; min-height: 4.2rem; background: rgba(18, 16, 22, .92); border-color: #4a3f4c; }
+.find .mem-form textarea:focus { border-color: var(--red-hot); box-shadow: 0 0 0 4px rgba(255, 77, 85, .22); }
 .find .mem-form .btn { padding-inline: 1.8rem; font-size: 1.05rem; }
 .find .mem-examples button { background: rgba(42, 37, 49, .9); }
 .find .ai-key { border-top-color: #3d2a30; }
@@ -690,9 +692,11 @@ details.t-group[open] > summary { margin-bottom: .6rem; }
 .soon-card:hover .soon-open img { transform: scale(1.03); }
 /* The page's one authored moment: the search hero arrives once */
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+/* the heading and its line only slide (never start invisible), so the page counts as shown at once */
+@keyframes slide { from { transform: translateY(14px); } }
 @keyframes settle { from { opacity: 0; transform: scale(1.04); } }
-.find h1 { animation: rise .7s cubic-bezier(.16, 1, .3, 1) both; }
-.find-lead { animation: rise .7s .08s cubic-bezier(.16, 1, .3, 1) both; }
+.find h1 { animation: slide .7s cubic-bezier(.16, 1, .3, 1) both; }
+.find-lead { animation: slide .7s .08s cubic-bezier(.16, 1, .3, 1) both; }
 .find .mem-form { animation: rise .7s .16s cubic-bezier(.16, 1, .3, 1) both; }
 .find .mem-examples { animation: rise .7s .24s cubic-bezier(.16, 1, .3, 1) both; }
 .find-art { animation: settle 1.4s cubic-bezier(.16, 1, .3, 1) both; }
@@ -707,3 +711,8 @@ details.t-group[open] > summary { margin-bottom: .6rem; }
   .card-open:hover .poster, .spot-card:hover, .soon-card:hover, .next-card:hover, .btn:hover:not(:disabled) { transform: none; box-shadow: none; }
   .card-open:hover .poster img, .spot-card:hover .spot-img, .soon-card:hover .soon-open img { transform: none; }
 }
+@media (max-width: 720px) { .find-art img:nth-child(n + 7) { display: none; } }
+
+/* Long titles stay tidy: two lines on cards, the full name in the tooltip and the details window */
+.card h3, .spot-title, .t-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.next-grid.is-capped > li:nth-child(n + 9) { display: none; }
