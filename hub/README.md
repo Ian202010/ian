@@ -19,6 +19,8 @@ Run many Claude Code sessions in tmux and talk to all of them from a browser or 
 
 ## Setup
 
+**macOS, one command:** `bash hub/scripts/setup-mac.sh` installs tmux, Node and Postgres with Homebrew if they're missing. It then creates the database, installs dependencies, installs the login service and runs `hub doctor`. It's safe to run again.
+
 ```bash
 cd hub
 npm install
