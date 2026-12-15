@@ -88,20 +88,30 @@ export async function pendingFor(to) {
 
 // ---------- sessions ----------
 
-export async function upsertSession({ name, cwd, status, launchedBy, description }) {
+export async function upsertSession({ name, cwd, status, launchedBy, description, args, claudeSessionId }) {
   const { rows } = await pool.query(
-    `INSERT INTO sessions (name, cwd, status, launched_by, description, last_seen)
-     VALUES ($1,$2,COALESCE($3,'starting'),$4,COALESCE($5,''), now())
+    `INSERT INTO sessions (name, cwd, status, launched_by, description, args, claude_session_id, last_seen)
+     VALUES ($1,$2,COALESCE($3,'starting'),$4,COALESCE($5,''),COALESCE($6,''),$7, now())
      ON CONFLICT (name) DO UPDATE SET
        cwd = COALESCE(EXCLUDED.cwd, sessions.cwd),
        status = COALESCE($3, sessions.status),
        launched_by = COALESCE($4, sessions.launched_by),
        description = COALESCE($5, sessions.description),
+       args = COALESCE($6, sessions.args),
+       claude_session_id = COALESCE($7, sessions.claude_session_id),
        last_seen = now()
      RETURNING *`,
-    [name, cwd ?? null, status ?? null, launchedBy ?? null, description ?? null],
+    [name, cwd ?? null, status ?? null, launchedBy ?? null, description ?? null, args ?? null, claudeSessionId ?? null],
   );
   return rows[0];
+}
+
+/** Hub-launched sessions that should be running (not explicitly stopped). */
+export async function restorableSessions() {
+  const { rows } = await pool.query(
+    `SELECT * FROM sessions WHERE status <> 'stopped' AND claude_session_id IS NOT NULL ORDER BY created_at`,
+  );
+  return rows;
 }
 
 export async function setSessionStatus(name, status) {

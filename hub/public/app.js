@@ -204,15 +204,26 @@ function speak(m) {
   speechSynthesis.speak(new SpeechSynthesisUtterance(prefix + plain));
 }
 
+// Two ways to talk: if the hub has transcription configured (/api/voice-config), record audio and upload it,
+// so the recording is saved next to the message and transcribed the same way as the phone app.
+// Otherwise fall back to the browser's own speech recognition.
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const canRecord = Boolean(window.MediaRecorder && navigator.mediaDevices?.getUserMedia);
 const mic = $('#micBtn');
-if (!SR) mic.classList.add('hidden');
-let rec = null, heard = '';
-function startListening() {
-  if (!SR || rec || !state.current) return;
-  speechSynthesis?.cancel();
-  heard = '';
-  rec = new SR();
+const voice = { mode: SR ? 'browser' : null, rec: null, recorder: null, chunks: [], started: 0, stream: null };
+if (!voice.mode) mic.classList.add('hidden');
+async function loadVoiceConfig() {
+  const { stt } = await api('GET', '/api/voice-config').catch(() => ({}));
+  voice.mode = stt && canRecord ? 'hub' : SR ? 'browser' : null;
+  mic.classList.toggle('hidden', !voice.mode);
+  mic.title = voice.mode === 'hub' ? 'Hold to talk (recorded and transcribed by the hub)' : 'Hold to talk';
+}
+const listening = () => Boolean(voice.rec || voice.recorder);
+
+function startBrowserRecognition() {
+  let heard = '';
+  const rec = new SR();
+  voice.rec = rec;
   rec.lang = navigator.language || 'en-US';
   rec.interimResults = true;
   rec.continuous = true;
@@ -222,15 +233,81 @@ function startListening() {
   };
   rec.onend = async () => {
     mic.classList.remove('listening');
-    rec = null;
+    voice.rec = null;
     const text = heard.trim();
     if (text) { input.value = ''; await sendText(text, 'voice').catch((err) => { input.value = text; alert(err.message); }); }
   };
   rec.onerror = () => {};
   rec.start();
-  mic.classList.add('listening');
 }
-const stopListening = () => rec?.stop();
+
+const RECORD_TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+async function startHubRecording() {
+  const to = state.current;
+  voice.stream ??= await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  const mimeType = RECORD_TYPES.find((t) => MediaRecorder.isTypeSupported(t));
+  const recorder = new MediaRecorder(voice.stream, mimeType ? { mimeType } : undefined);
+  voice.recorder = recorder;
+  voice.chunks = [];
+  voice.started = Date.now();
+  recorder.ondataavailable = (e) => { if (e.data.size) voice.chunks.push(e.data); };
+  recorder.onstop = async () => {
+    voice.recorder = null;
+    mic.classList.remove('listening');
+    const held = Date.now() - voice.started;
+    // Release the microphone so the browser's recording indicator goes away.
+    voice.stream?.getTracks().forEach((t) => t.stop());
+    voice.stream = null;
+    if (held < 450 || !voice.chunks.length) return; // an accidental tap
+    const blob = new Blob(voice.chunks, { type: recorder.mimeType || mimeType || 'audio/webm' });
+    mic.classList.add('busy');
+    input.placeholder = 'Transcribing…';
+    try {
+      const res = await fetch(`/api/voice?to=${encodeURIComponent(to)}`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${state.token}`, 'content-type': blob.type.split(';')[0] },
+        body: blob,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || res.statusText);
+      if (!data.text) toast(data.skipped || 'Nothing heard');
+    } catch (err) {
+      alert(`Voice message failed: ${err.message}`);
+    } finally {
+      mic.classList.remove('busy');
+      input.placeholder = 'Message…';
+    }
+  };
+  recorder.start(250);
+  // The button may have been released while the browser was still asking for the microphone.
+  if (voice.releasedEarly) recorder.stop();
+}
+
+async function startListening() {
+  if (!voice.mode || listening() || !state.current) return;
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  voice.releasedEarly = false;
+  mic.classList.add('listening');
+  try {
+    if (voice.mode === 'hub') await startHubRecording();
+    else startBrowserRecognition();
+  } catch (err) {
+    mic.classList.remove('listening');
+    alert(`Microphone unavailable: ${err.message}`);
+  }
+}
+function stopListening() {
+  voice.releasedEarly = true;
+  if (voice.recorder?.state === 'recording') voice.recorder.stop();
+  voice.rec?.stop();
+}
+function toast(text) {
+  const t = $('#toast');
+  if (!t) return;
+  t.textContent = text;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
 mic.addEventListener('pointerdown', (e) => { e.preventDefault(); startListening(); });
 ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => mic.addEventListener(ev, stopListening));
 
@@ -349,7 +426,7 @@ function connect() {
     else if (ev.type === 'task') onTask(ev);
     else if (ev.type === 'ptt' && !document.hidden) {
       // Hardware push-to-talk (e.g. a Flic button hitting /api/ptt) drives the mic here too.
-      if (ev.action === 'start' || (ev.action === 'toggle' && !rec)) startListening();
+      if (ev.action === 'start' || (ev.action === 'toggle' && !listening())) startListening();
       else if (ev.action === 'stop' || ev.action === 'toggle') stopListening();
     }
   };
@@ -368,6 +445,7 @@ async function start() {
   $('#login').classList.add('hidden');
   $('#app').classList.remove('hidden');
   setView('chat');
+  loadVoiceConfig();
   if (!state.ws) connect(); else refreshAll();
 }
 start();

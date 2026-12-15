@@ -1,11 +1,13 @@
 // Start, drive and stop Claude Code sessions inside tmux.
 import { execFile } from 'node:child_process';
+import crypto from 'node:crypto';
+import fsSync from 'node:fs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { DATABASE_URL, HUB_ROOT } from './db.js';
-import { assertName, getSession, sendMessage, setSessionStatus, upsertSession, USER } from './ops.js';
+import { assertName, getSession, restorableSessions, sendMessage, setSessionStatus, upsertSession, USER } from './ops.js';
 
 const run = promisify(execFile);
 export const PREFIX = process.env.HUB_TMUX_PREFIX || 'hub-';
@@ -65,27 +67,54 @@ export async function hasTmux(name) {
   try { await tmux('has-session', '-t', target(name)); return true; } catch { return false; }
 }
 
+const CLAUDE_DIR = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
+// Set HUB_CLAUDE_SESSION_IDS=0 if your claude build lacks --session-id / --resume.
+const TRACK_IDS = process.env.HUB_CLAUDE_SESSION_IDS !== '0';
+
+/** Does Claude Code have a saved transcript for this conversation id (so --resume will work)? */
+export function hasTranscript(id) {
+  try {
+    return fsSync.readdirSync(path.join(CLAUDE_DIR, 'projects'))
+      .some((d) => fsSync.existsSync(path.join(CLAUDE_DIR, 'projects', d, `${id}.jsonl`)));
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Launch `claude` in a detached tmux session with the hub channel attached.
  * The prompt (if any) is queued in Postgres and pushed in by the channel once it connects.
+ * Each session gets a fixed Claude conversation id so it can be resumed after a reboot (resume: true).
  */
-export async function spawnSession({ name, cwd, prompt, args, launchedBy = USER, description }) {
+export async function spawnSession({ name, cwd, prompt, args, launchedBy = USER, description, resume = false }) {
   assertName(name);
   if (await hasTmux(name)) throw new Error(`session "${name}" is already running (tmux ${PREFIX}${name})`);
-  const dir = path.resolve((cwd || os.homedir()).replace(/^~(?=$|\/)/, os.homedir()));
+  const prev = resume ? await getSession(name) : null;
+  const dir = path.resolve((cwd || prev?.cwd || os.homedir()).replace(/^~(?=$|\/)/, os.homedir()));
   await fs.mkdir(dir, { recursive: true });
   const mcpConfig = await writeMcpConfig();
+
+  const userArgs = splitArgs(args ?? prev?.args ?? '');
+  const argsText = typeof args === 'string' ? args : Array.isArray(args) ? args.map(shq).join(' ') : prev?.args ?? '';
+  const pinsConversation = userArgs.some((a) => /^(--resume|-r|--continue|-c|--session-id)$/.test(a));
+  let conversation = null;
+  let idArgs = [];
+  if (TRACK_IDS && !pinsConversation) {
+    conversation = (resume && prev?.claude_session_id) || crypto.randomUUID();
+    idArgs = resume && hasTranscript(conversation) ? ['--resume', conversation] : ['--session-id', conversation];
+  }
 
   const argv = [
     CLAUDE_BIN,
     '--mcp-config', mcpConfig,
     '--dangerously-load-development-channels', 'server:hub',
+    ...idArgs,
     ...splitArgs(DEFAULT_ARGS),
-    ...splitArgs(args),
+    ...userArgs,
   ];
   const shellCmd = argv.map(shq).join(' ');
 
-  await upsertSession({ name, cwd: dir, status: 'starting', launchedBy, description });
+  await upsertSession({ name, cwd: dir, status: 'starting', launchedBy, description, args: argsText, claudeSessionId: conversation });
   await tmux(
     'new-session', '-d', '-s', `${PREFIX}${name}`, '-c', dir, '-x', '220', '-y', '50',
     '-e', `HUB_SESSION=${name}`, '-e', `DATABASE_URL=${DATABASE_URL}`,
@@ -98,10 +127,30 @@ export async function spawnSession({ name, cwd, prompt, args, launchedBy = USER,
 
   if (prompt?.trim()) await sendMessage({ from: launchedBy, to: name, body: prompt });
   const startup = autoAcceptStartup(name).catch((e) => console.error(`[hub] startup watcher for ${name}:`, e.message));
-  const result = { name, cwd: dir, tmux: `${PREFIX}${name}`, command: shellCmd };
+  const result = { name, cwd: dir, tmux: `${PREFIX}${name}`, command: shellCmd, resumed: idArgs[0] === '--resume' };
   // Short-lived callers (the CLI) await this so dialogs still get answered; non-enumerable so it isn't serialised.
   Object.defineProperty(result, 'startup', { value: startup, enumerable: false });
   return result;
+}
+
+/**
+ * Bring back every hub-launched session that should be running but has no tmux session
+ * (e.g. after a reboot). Explicitly stopped sessions stay stopped. Safe to run repeatedly.
+ */
+export async function restoreSessions({ log = console.log, only } = {}) {
+  const results = [];
+  for (const s of await restorableSessions()) {
+    if (only && !only.includes(s.name)) continue;
+    if (await hasTmux(s.name)) continue;
+    try {
+      const r = await spawnSession({ name: s.name, resume: true, launchedBy: s.launched_by || USER });
+      log(`[hub] restored ${s.name} (${r.resumed ? 'resumed conversation' : 'fresh conversation'}) in ${r.cwd}`);
+      results.push(r);
+    } catch (e) {
+      log(`[hub] could not restore ${s.name}: ${e.message}`);
+    }
+  }
+  return results;
 }
 
 /**

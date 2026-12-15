@@ -26,8 +26,27 @@ npm install
 sudo -u postgres psql -c "CREATE USER hub WITH PASSWORD 'hub';" -c "CREATE DATABASE hub OWNER hub;"
 export DATABASE_URL=postgres://hub:hub@localhost:5432/hub   # this is the default
 
+node src/cli.js doctor   # checks node, tmux, claude, Postgres, backups, voice; prints the phone link
 npm start             # web UI on :8787; prints the access token (saved in .hub-token)
 ```
+
+Settings can go in `hub/.env` (`KEY=value` per line). The server, the CLI and the boot service all read it, and real environment variables win.
+
+### Keep it running across reboots
+
+```bash
+node src/cli.js service install    # Linux: systemd --user unit (+ lingering); macOS: LaunchAgent
+node src/cli.js service status
+node src/cli.js service uninstall
+```
+
+The service restarts the server if it crashes. It also starts the server with `HUB_RESTORE=1`, so after a reboot every hub session that wasn't explicitly stopped is relaunched in its old directory with its old arguments. Each spawn pins a Claude conversation id (`--session-id`), and a restore reopens it with `--resume <id>`, so a session comes back with its history. If Claude never saved a transcript for that id, the session starts fresh under the same id. Restarting the hub alone never touches running sessions: the unit uses `KillMode=process`, and the plist uses `AbandonProcessGroup`. Run `hub restore` to do the same by hand. Postgres has to start at boot too: `sudo systemctl enable --now postgresql` or `brew services start postgresql@16`.
+
+Limits: a session that ran `/clear` has moved on to a new conversation id, and a restore reopens the old one. If your `claude` lacks `--session-id`/`--resume`, set `HUB_CLAUDE_SESSION_IDS=0`; restores then start fresh.
+
+### Backups
+
+The server runs `pg_dump -Fc` once a day into `data/backups/` and keeps the newest 14. `hub backup` runs one now, and `hub backup --list` shows them. To restore one: `pg_restore --clean --if-exists -d "$DATABASE_URL" data/backups/hub-….dump`. Point `HUB_BACKUP_DIR` at a synced folder (iCloud Drive, Dropbox, a NAS) to get copies off the machine.
 
 Open `http://<machine>:8787/?token=<token>` once on each device. The token is then kept in the browser. To reach the hub from your phone when you're away from home, put the machine on [Tailscale](https://tailscale.com) and use its tailnet address, or use `tailscale serve` to get HTTPS, which iOS needs for the microphone. Don't expose port 8787 to the public internet.
 
@@ -41,7 +60,8 @@ npm run boss          # = hub spawn boss --cwd . --prompt-file prompts/boss.md
 
 ```
 tmux new-session -d -s hub-<name> -c <cwd> -e HUB_SESSION=<name> \
-  claude --mcp-config hub/.hub-mcp.json --dangerously-load-development-channels server:hub [HUB_CLAUDE_ARGS] [args]
+  claude --mcp-config hub/.hub-mcp.json --dangerously-load-development-channels server:hub \
+         --session-id <uuid> [HUB_CLAUDE_ARGS] [args]      # --resume <uuid> when restored after a reboot
 ```
 
 Claude Code shows a warning for development channels, and a folder-trust prompt for new directories. The spawner answers both automatically by watching the pane. If some other dialog blocks a session, open its **Screen** tab and press keys there, or have the boss session use `read_screen` and `send_keys`.
@@ -69,6 +89,9 @@ HUB_SESSION=my-name claude --mcp-config hub/.hub-mcp.json --dangerously-load-dev
 | `HUB_STT` / `HUB_STT_CMD` | auto | `command` runs `HUB_STT_CMD` with `{file}` replaced by the audio path, e.g. `scripts/stt-whisper-cpp.sh {file}` for local whisper.cpp |
 | `HUB_DATA_DIR` | `./data` | where voice recordings are kept |
 | `HUB_PUSH` | on | set `0` to turn off phone push notifications |
+| `HUB_RESTORE` | off (`1` in the service) | relaunch sessions that should be running when the server starts |
+| `HUB_CLAUDE_SESSION_IDS` | on | set `0` if your `claude` lacks `--session-id` / `--resume` |
+| `HUB_BACKUP` / `HUB_BACKUP_HOURS` / `HUB_BACKUP_KEEP` / `HUB_BACKUP_DIR` | on / `24` / `14` / `data/backups` | automatic Postgres dumps |
 
 ## Tools each session gets (MCP server `hub`)
 
@@ -80,6 +103,7 @@ HUB_SESSION=my-name claude --mcp-config hub/.hub-mcp.json --dangerously-load-dev
 hub ls | spawn <name> --cwd DIR --prompt "…" | stop <name> | screen <name> | attach <name>
 hub send <to> <text> | log [name] | search <query> | tasks [--project P] | task-add <title> --project P --priority 1
 hub ship-app <message> | announce-app [message]
+hub doctor | restore | backup [--list] | service install|uninstall|status [--dry-run]
 ```
 
 (`npm link` puts `hub` on your PATH. Otherwise use `node src/cli.js …`.)
@@ -93,7 +117,7 @@ hub ship-app <message> | announce-app [message]
 
 ## Voice
 
-Voice messages from the phone (or a Flic button) are uploaded to `/api/voice`, saved under `data/voice/`, transcribed, and sent to the target session with `meta.via = "voice"`. The web UI shows a 🎤 and an audio player on those messages. You need one of these:
+Voice messages from the phone (or a Flic button) are uploaded to `/api/voice`, saved under `data/voice/`, transcribed, and sent to the target session with `meta.via = "voice"`. The web UI's hold-to-talk button does the same when transcription is configured: it records with the browser's microphone and uploads the audio, so web voice messages are saved and transcribed in the same way. Without transcription it falls back to the browser's built-in speech recognition. Browsers only allow the microphone on HTTPS or localhost. The web UI shows a 🎤 and an audio player on voice messages. You need one of these:
 
 - **Hosted:** set `OPENAI_API_KEY` (and `OPENAI_BASE_URL` for any compatible endpoint).
 - **Local / offline:** install `ffmpeg` and [whisper.cpp](https://github.com/ggml-org/whisper.cpp), download a model, then:
@@ -106,8 +130,10 @@ Voice messages from the phone (or a Flic button) are uploaded to `/api/voice`, s
 ## Tests
 
 ```bash
-npm test   # drives src/channel.js the way Claude Code does: push delivery, replies, search, tasks, permission relay
+npm test   # channel push/replies/search/tasks/permission relay, push + STT, tmux spawn → reboot restore → stop, backups, .env, service files
 ```
+
+The tmux test uses `test/fake-claude.js`, a separate tmux prefix and a temporary `CLAUDE_CONFIG_DIR`, so it never starts the real `claude` or touches your sessions.
 
 `test/fake-claude.js` stands in for `claude`, so you can test tmux orchestration without spending tokens: `HUB_CLAUDE_BIN=$PWD/test/fake-claude.js npm start`.
 
@@ -118,3 +144,4 @@ npm test   # drives src/channel.js the way Claude Code does: push delivery, repl
 3. ✅ Native phone app (Expo) that updates itself over the air; sessions ship it with `ship_app_update`
 4. ✅ Replies spoken with the phone locked (walk mode background audio), plus push notifications
 5. ✅ Flic button push-to-talk (Flic 2 SDK in the app; HTTP `/api/ptt` fallback), with transcription on the server
+6. ✅ Runs at boot (systemd / launchd), restores sessions after a reboot, daily Postgres backups, `hub doctor`

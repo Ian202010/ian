@@ -10,6 +10,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 const args = process.argv.slice(2);
 const cfg = JSON.parse(fs.readFileSync(args[args.indexOf('--mcp-config') + 1], 'utf8')).mcpServers.hub;
 
+console.log(`fake-claude argv: ${args.join(' ')}`);
 console.log('WARNING: Loading development channels\n\n  1. I am using this for local development\n  2. Exit');
 process.stdin.setRawMode?.(true);
 readline.emitKeypressEvents(process.stdin);

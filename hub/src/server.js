@@ -6,11 +6,12 @@ import http from 'node:http';
 import path from 'node:path';
 import { WebSocketServer } from 'ws';
 import { announceAppUpdate } from './appupdate.js';
+import { scheduleBackups } from './backup.js';
 import { ensureSchema, HUB_ROOT, listen } from './db.js';
 import * as ops from './ops.js';
 import { pushMessage, registerDevice, removeDevice } from './push.js';
 import { sttProvider, transcribe } from './stt.js';
-import { captureScreen, sendKeys, spawnSession, stopSession, tmuxSessions } from './tmux.js';
+import { captureScreen, restoreSessions, sendKeys, spawnSession, stopSession, tmuxSessions } from './tmux.js';
 
 const PORT = Number(process.env.HUB_PORT || 8787);
 const HOST = process.env.HUB_HOST || '0.0.0.0';
@@ -224,6 +225,9 @@ async function main() {
   });
 
   setInterval(() => ops.reapStale(90).catch(() => {}), 30_000);
+  scheduleBackups();
+  // After a reboot, relaunch every hub session that wasn't explicitly stopped (the service sets HUB_RESTORE=1).
+  if (process.env.HUB_RESTORE === '1') restoreSessions().catch((e) => console.error('[hub] restore failed:', e.message));
 
   server.listen(PORT, HOST, () => {
     console.log(`Claude Hub listening on http://${HOST}:${PORT}`);

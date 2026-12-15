@@ -9,6 +9,9 @@ CREATE TABLE IF NOT EXISTS sessions (
   created_at  timestamptz NOT NULL DEFAULT now(),
   last_seen   timestamptz
 );
+-- What is needed to bring a session back after a reboot.
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS args text NOT NULL DEFAULT '';
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS claude_session_id uuid;
 
 -- Every message between you and any session, and between sessions, forever.
 CREATE TABLE IF NOT EXISTS messages (
